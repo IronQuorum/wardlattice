@@ -108,7 +108,7 @@ W31–W49 deliver reference implementations and focused fixture validation. Live
 - [x] W55 — Provide an authenticated application review queue and case handoff ([pilot review queue](../../deploy/pilot/review-queue.md))
 - [x] W56 — Qualify durable application review intake and recovery ([local 300-application qualification](../../deploy/pilot/application-review-jobs.md))
 - [x] W57 — Add structured application logging references for Spring Boot ([application logging starter](../../deploy/pilot/application-logging/README.md))
-- [ ] W58 — Add Envoy and Spring Cloud Gateway adapters for AI attack signals
+- [x] W58 — Review defensive AI signals from Envoy and Spring Cloud Gateway projections ([gateway evidence review](../../deploy/pilot/gateway/README.md))
 - [ ] W59 — Add independently governed, isolated decoys for AI gateway routes
 - [ ] W60 — Integrate WAF events and policy observations, starting with AWS WAF
 

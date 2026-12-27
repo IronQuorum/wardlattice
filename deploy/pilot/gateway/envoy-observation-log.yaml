@@ -1,0 +1,10 @@
+# Add this access log to an independently configured, allowlisted AI route.
+name: envoy.access_loggers.stdout
+typed_config:
+  "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+  log_format:
+    json_format:
+      observed_at: "%START_TIME(%Y-%m-%dT%H:%M:%SZ)%"
+      route_id: "%ROUTE_NAME%"
+      request_id: "%STREAM_ID%"
+      signals: "%DYNAMIC_METADATA(wardlattice.ai:signals)%"
