@@ -8,8 +8,9 @@ from defense.signed_approval import CASE_CAPABILITY_DOMAIN, CASE_IDENTITY_DOMAIN
 
 AUDIENCE = "wardlattice-incident-case"
 CAPABILITIES = {
-    "agent": {"case.read", "case.review.recommend"},
-    "human": {"case.read", "case.review.recommend", "case.evidence.add", "case.transition"},
+    "agent": {"case.read", "case.review.recommend", "case.handoff.accept"},
+    "human": {"case.read", "case.review.recommend", "case.evidence.add", "case.transition",
+              "case.handoff.offer", "case.handoff.accept", "case.handoff.takeover"},
 }
 MAX_AGE = {"agent": 300, "human": 900}
 

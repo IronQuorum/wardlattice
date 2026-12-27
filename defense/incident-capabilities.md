@@ -18,13 +18,11 @@ and participant kind, and allowed capabilities per authority key. It
 limits assertion lifetime to five minutes or less. Agent grants last at
 most five minutes and human grants at most fifteen.
 
-Agents may receive `case.read` and `case.review.recommend`. Human grants
-may also cover `case.evidence.add` and `case.transition`. The policy may
+Agents may receive `case.read`, `case.review.recommend`, and acceptance of an eligible review delegation. Human grants may additionally cover evidence attachment, case transitions, shift offers, and takeovers. The policy may
 further limit those capabilities. The verifier checks the live local
 participant status and case revision when validating each request. A
 suspension, owner change, or case update makes an earlier bound request
-ineligible. Approval of a case state change and runtime enforcement have
-separate requirements.
+ineligible. The [handoff commands](incident-handoff.md) check additional case collaboration capabilities. Approval of a case state change and runtime enforcement have separate requirements.
 
 ```bash
 python scripts/check_incident_capability.py \
