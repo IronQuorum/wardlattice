@@ -12,6 +12,7 @@ ALLOWED_LEVEL = {"informational", "low", "medium", "high", "critical"}
 
 def rule_files():
     return sorted(p for p in ROOT.rglob("*") if p.is_file() and p.suffix in {".yml", ".yaml"}
+                  and p.relative_to(ROOT).parts[0] != "deploy"
                   and not (set(p.relative_to(ROOT).parts) & EXCLUDED))
 
 def validate(path, doc):
