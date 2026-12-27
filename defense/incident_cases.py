@@ -49,7 +49,12 @@ def _evidence(refs):
 
 def _apply(state, kind, request, tenant):
     common = "tenant_id case_id request_id actor_id at evidence"
-    fields = " severity summary" if kind == "create" else " expected_revision status rationale"
+    fields = {
+        "create": " severity summary",
+        "transition": " expected_revision status rationale",
+        "handoff": " expected_revision mode sender_id recipient_id verification_digest",
+    }.get(kind)
+    require(fields is not None, "invalid_case_event_kind")
     exact(request, common + fields, "invalid_case_request")
     require(request["tenant_id"] == tenant, "case_tenant_mismatch")
     for field in ("case_id", "request_id", "actor_id"):
@@ -64,11 +69,32 @@ def _apply(state, kind, request, tenant):
         return {"tenant_id": tenant, "case_id": request["case_id"], "revision": 1, "status": "open",
                 "severity": request["severity"], "summary": request["summary"], "opened_at": request["at"],
                 "updated_at": request["at"], "evidence": deepcopy(request["evidence"])}
-    require(kind == "transition" and state is not None and state["case_id"] == request["case_id"],
+    require(state is not None and state["case_id"] == request["case_id"],
             "incident_case_not_found")
     require(type(request["expected_revision"]) is int and request["expected_revision"] == state["revision"],
             "case_revision_mismatch")
     require(when >= timestamp(state["updated_at"]), "case_clock_regressed")
+    if kind == "handoff":
+        require(not supplied, "case_handoff_evidence_must_be_reference")
+        sender = identifier(request["sender_id"])
+        recipient = identifier(request["recipient_id"])
+        mode = request["mode"]
+        require(isinstance(request["verification_digest"], str)
+                and re.fullmatch(r"[0-9a-f]{64}", request["verification_digest"]), "invalid_case_handoff_verification")
+        require(state["status"] in ("open", "triaged", "investigating"), "case_handoff_case_not_active")
+        current = state.get("assignment", {"lead_id": None, "delegate_id": None})
+        if mode == "shift":
+            require(sender != recipient and current["lead_id"] in (None, sender), "case_handoff_sender_not_lead")
+            assignment = {"lead_id": recipient, "delegate_id": None}
+        elif mode == "delegate_review":
+            require(sender != recipient and current["lead_id"] == sender, "case_handoff_sender_not_lead")
+            assignment = {"lead_id": sender, "delegate_id": recipient}
+        elif mode == "takeover":
+            require(sender == recipient and current["lead_id"] != recipient, "case_handoff_takeover_conflict")
+            assignment = {"lead_id": recipient, "delegate_id": None}
+        else:
+            require(False, "invalid_case_handoff_mode")
+        return {**state, "assignment": assignment, "updated_at": request["at"], "revision": state["revision"] + 1}
     status = request["status"]
     require(isinstance(status, str) and status in TRANSITIONS[state["status"]], "invalid_case_transition")
     _text(request["rationale"], 512)

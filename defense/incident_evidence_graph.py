@@ -62,6 +62,9 @@ def _graph(case, brief):
             edge(audit, "previous_journal_event", previous)
         previous = audit
         events.append({"at": request["at"], "kind": "case_journal", "node_id": audit, "revision": revision})
+        if event["kind"] == "handoff":
+            reference = node("evidence", request["verification_digest"], {"digest": request["verification_digest"]})
+            edge(audit, "references_handoff_verification", reference)
         for ref in request["evidence"]:
             if ref["kind"] == "alert" and ref["digest"] == brief["correlation_id"]:
                 edge(audit, "references_correlation", correlation)
