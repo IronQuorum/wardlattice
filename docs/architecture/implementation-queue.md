@@ -106,7 +106,7 @@ W31–W49 deliver reference implementations and focused fixture validation. Live
 - [x] W53 — Package a read-only enterprise pilot and source connection checks ([pilot deployment](../../deploy/pilot/README.md))
 - [x] W54 — Integrate Elastic findings, telemetry summaries and signed release evidence ([signed evidence intake](../../deploy/pilot/evidence-intake.md))
 - [x] W55 — Provide an authenticated application review queue and case handoff ([pilot review queue](../../deploy/pilot/review-queue.md))
-- [ ] W56 — Qualify application review at enterprise scale with durable intake and recovery
+- [x] W56 — Qualify durable application review intake and recovery ([local 300-application qualification](../../deploy/pilot/application-review-jobs.md))
 - [ ] W57 — Add automatic structured application logging for Spring Boot, Logback and Log4j2
 - [ ] W58 — Add Envoy and Spring Cloud Gateway adapters for AI attack signals
 - [ ] W59 — Add independently governed, isolated decoys for AI gateway routes
