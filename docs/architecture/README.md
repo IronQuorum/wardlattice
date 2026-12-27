@@ -1,6 +1,8 @@
 # Wardlattice architecture
 
-The current architecture supports the detection-engineering foundation an experimental [simulation-only defense decision reference](../../defense/README.md), and [enterprise context / exposure triage](../../defense/enterprise-risk.md). See the [autonomous defense vision and roadmap](autonomous-defense-roadmap.md) for planned production response and governed learning layers, which are not yet implemented.
+Wardlattice's reference architecture connects detection engineering to application discovery, threat and coverage review, tenant-scoped incident operations and independent governance. The [implementation queue](implementation-queue.md) records the 49 merged reference milestones. The [architecture roadmap](autonomous-defense-roadmap.md) describes operational readiness gates.
+
+The [application-oriented orchestration cycle](../../defense/security-orchestration.md) joins inventory, application context, change records, telemetry assurance, detection mappings and exposure evidence into a local advisory report. The [incident evidence graph](../../defense/incident-evidence-graph.md) links scoped alert evidence and journal transitions. The [autonomy policy](../../defense/incident-autonomy.md) verifies independent permission and approval for case review.
 
 Organize portable detections by **technology domain → platform/product → detection category**. This repository taxonomy is not a replacement for Sigma `logsource` taxonomy.
 

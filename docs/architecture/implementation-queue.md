@@ -1,6 +1,6 @@
 # Implementation queue
 
-Proposed sequential engineering PRs; IDs below are roadmap identifiers, not GitHub PR numbers. No implementation or runtime validation is implied. Each PR must build on merged prerequisites, include focused positive/negative tests and document limitations. Existing reference components should be reused.
+All 49 reference milestones are merged on `main`. W01–W49 are roadmap IDs. Each milestone records its implementation and verification scope, including any operational evidence still required.
 
 ## Discovery and context
 
