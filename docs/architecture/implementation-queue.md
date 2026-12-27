@@ -62,7 +62,7 @@ W16 adds [local incident case management](../../defense/incident-cases.md) with 
 - [x] W31 — SOC operating models and ownership ([local ownership review](../../defense/soc-operating-model.md))
 - [x] W32 — Bring your own LLM and model routing ([offline route selection](../../defense/soc-model-routing.md))
 - [x] W33 — Agent interoperability: APIs, MCP and A2A
-- [ ] W34 — Agent execution security and workload identity
+- [x] W34 — Agent execution security and workload identity
 - [ ] W35 — Agent security assurance and adversarial evaluation
 - [ ] W36 — Shared responsibility framework
 - [ ] W37 — Detection content federation and provenance
