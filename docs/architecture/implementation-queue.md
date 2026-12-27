@@ -104,7 +104,7 @@ W31–W49 deliver reference implementations and focused fixture validation. Live
 ## Enterprise adoption, gateway defense and application telemetry
 
 - [x] W53 — Package a read-only enterprise pilot and source connection checks ([pilot deployment](../../deploy/pilot/README.md))
-- [ ] W54 — Integrate Elastic findings, telemetry summaries and signed release evidence
+- [x] W54 — Integrate Elastic findings, telemetry summaries and signed release evidence ([signed evidence intake](../../deploy/pilot/evidence-intake.md))
 - [ ] W55 — Provide an authenticated application review queue and case handoff
 - [ ] W56 — Qualify application review at enterprise scale with durable intake and recovery
 - [ ] W57 — Add automatic structured application logging for Spring Boot, Logback and Log4j2
