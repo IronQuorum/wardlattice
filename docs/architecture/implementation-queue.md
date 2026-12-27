@@ -78,7 +78,7 @@ W16 adds [local incident case management](../../defense/incident-cases.md) with 
 - [x] W44 — Runtime vulnerability applicability and reachability evidence (extend asset correlation and graph review) ([signed component and single-connection observations](../../defense/runtime-exposure.md))
 - [x] W45 — Authorized adversarial validation contracts and isolated lab adapters (reuse approval and execution gates) ([independently approved defensive fixture evaluator](../../defense/soc-fixture-lab.md))
 - [x] W46 — Portable security validation evidence and framework interoperability (reuse existing replay contracts) ([synthetic SARIF projection and readback](../../defense/soc-validation-exchange.md))
-- [ ] W47 — Threat-model-driven red-team agent coordination for approved isolated simulations (reuse agent registry and orchestration)
+- [x] W47 — Threat-model-driven red-team agent coordination for approved isolated simulations (reuse agent registry and orchestration) ([read-only coordination of defensive fixture evidence](../../defense/soc-fixture-coordination.md))
 - [ ] W48 — Purple-team correlation of simulation evidence, telemetry and detection coverage (reuse assurance and replay)
 - [ ] W49 — Independent remediation retesting and reviewed adversarial evidence feedback (reuse verification and learning)
 
