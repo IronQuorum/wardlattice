@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t rules < <(find . -type f \( -name '*.yml' -o -name '*.yaml' \) -not -path './.github/*' -not -path './tests/*' -not -path './templates/*' -not -path './pipelines/*' -not -path './docs/*' -not -path './sources/*' -not -path './schemas/*' -not -path './catalog/*' -not -path './taxonomy/*' -not -path './splunk/*' -not -path './backends/*' -not -path './behavioral/*' -not -path './.venv/*' | sort)
+          mapfile -t rules < <(find . -type f \( -name '*.yml' -o -name '*.yaml' \) -not -path './.github/*' -not -path './tests/*' -not -path './templates/*' -not -path './pipelines/*' -not -path './docs/*' -not -path './deploy/*' -not -path './sources/*' -not -path './schemas/*' -not -path './catalog/*' -not -path './taxonomy/*' -not -path './splunk/*' -not -path './backends/*' -not -path './behavioral/*' -not -path './.venv/*' | sort)
           if (( ${#rules[@]} )); then
             sigma check "${rules[@]}"
           else
@@ -71,3 +71,9 @@ jobs:
         run: .venv-backend/bin/python scripts/validate_backend_conformance.py
       - name: Run validator unit tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Build and run the read-only pilot image
+        run: |
+          docker build --file deploy/pilot/Dockerfile --tag wardlattice-pilot:ci .
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=16m wardlattice-pilot:ci demo > /tmp/wardlattice-pilot-demo.json
+          python -c 'import json; r=json.load(open("/tmp/wardlattice-pilot-demo.json")); assert r["attachment"]["live_authorization"] is False'

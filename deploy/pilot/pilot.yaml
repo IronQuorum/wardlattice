@@ -1,0 +1,135 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: wardlattice-pilot
+  namespace: wardlattice-pilot
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: wardlattice-pilot-read-app
+  namespace: argocd
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    resourceNames: ["payments-pilot"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wardlattice-pilot-read-app
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: wardlattice-pilot-read-app
+subjects:
+  - kind: ServiceAccount
+    name: wardlattice-pilot
+    namespace: wardlattice-pilot
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: wardlattice-pilot-read-workload
+  namespace: payments
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["payments-api"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wardlattice-pilot-read-workload
+  namespace: payments
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: wardlattice-pilot-read-workload
+subjects:
+  - kind: ServiceAccount
+    name: wardlattice-pilot
+    namespace: wardlattice-pilot
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wardlattice-pilot
+  namespace: wardlattice-pilot
+data:
+  config.json: |
+    {
+      "record_type": "enterprise_pilot_config",
+      "contract_version": "1.0",
+      "tenant_id": "replace-tenant",
+      "github": {
+        "owner": "replace-owner", "repository": "replace-repository",
+        "owner_id": 1, "repository_id": 1,
+        "token_file": "/etc/wardlattice/credentials/github-token"
+      },
+      "kubernetes": {
+        "origin": "https://kubernetes.default.svc",
+        "token_file": "/var/run/secrets/kubernetes.io/serviceaccount/token",
+        "ca_file": "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt",
+        "application": {"namespace": "argocd", "name": "payments-pilot", "uid": "replace-application-uid"},
+        "workload": {"namespace": "payments", "name": "payments-api", "uid": "replace-workload-uid"}
+      },
+      "elastic": {
+        "origin": "https://elastic.example.invalid",
+        "api_key_id": "replace-key-id", "index": "wardlattice-pilot",
+        "token_file": "/etc/wardlattice/credentials/elastic-api-key", "ca_file": null
+      }
+    }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: wardlattice-pilot-check
+  namespace: wardlattice-pilot
+spec:
+  activeDeadlineSeconds: 180
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: wardlattice-pilot
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: connection-check
+          image: wardlattice-pilot:local
+          imagePullPolicy: IfNotPresent
+          args: ["check", "--config", "/etc/wardlattice/config/config.json"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          volumeMounts:
+            - name: config
+              mountPath: /etc/wardlattice/config
+              readOnly: true
+            - name: credentials
+              mountPath: /etc/wardlattice/credentials
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: wardlattice-pilot
+        - name: credentials
+          secret:
+            secretName: wardlattice-pilot-credentials
