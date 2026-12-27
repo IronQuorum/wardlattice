@@ -46,7 +46,7 @@ W07 unifies the five existing behavioral algorithms under one [registered YAML r
 - [x] W20 — Automated triage and investigation (read-only scoped evidence and investigation brief)
 - [x] W21 — Incident evidence graph and timeline (read-only provenance graph and case-anchored timeline)
 - [x] W22 — Threat hunting framework (offline exact-scope templates over normalized telemetry references)
-- [ ] W23 — Response playbook engine
+- [x] W23 — Response playbook engine (versioned local review simulation and exact rollback verification)
 - [ ] W24 — Human-agent collaboration and escalation
 - [ ] W25 — Configurable autonomy and approval policies
 - [ ] W26 — External MDR provider integration
@@ -55,7 +55,7 @@ W07 unifies the five existing behavioral algorithms under one [registered YAML r
 - [ ] W29 — Incident simulation and response validation
 - [ ] W30 — Post-incident learning and threat-model updates
 
-W16 adds [local incident case management](../../defense/incident-cases.md) with scoped case creation, revision-checked transitions, evidence references, pagination, and an externally checkable audit chain. W17 adds a [participant directory](../../defense/incident-participants.md) for exact tenant-scoped human and agent bindings with owner-dependent lifecycle. W18 adds [signed incident capability contracts](../../defense/incident-capabilities.md) scoped to an exact request, case revision and current participant. W19 adds [scoped alert correlation](../../defense/incident-correlation.md) and explicit local case creation using closed windows and independent source groups. W20 adds an [automated triage brief](../../defense/incident-triage.md) that recomputes correlation, application context and threat evidence for the exact local case. W21 adds a [case evidence graph and timeline](../../defense/incident-evidence-graph.md) connecting source alert provenance, evidence digests and case journal transitions. W22 adds [local hunt templates](../../defense/incident-hunting.md) that enforce exact case, asset, source and window scope over supplied telemetry references. Live enforcement and ingestion remain separate work.
+W16 adds [local incident case management](../../defense/incident-cases.md) with scoped case creation, revision-checked transitions, evidence references, pagination, and an externally checkable audit chain. W17 adds a [participant directory](../../defense/incident-participants.md) for exact tenant-scoped human and agent bindings with owner-dependent lifecycle. W18 adds [signed incident capability contracts](../../defense/incident-capabilities.md) scoped to an exact request, case revision and current participant. W19 adds [scoped alert correlation](../../defense/incident-correlation.md) and explicit local case creation using closed windows and independent source groups. W20 adds an [automated triage brief](../../defense/incident-triage.md) that recomputes correlation, application context and threat evidence for the exact local case. W21 adds a [case evidence graph and timeline](../../defense/incident-evidence-graph.md) connecting source alert provenance, evidence digests and case journal transitions. W22 adds [local hunt templates](../../defense/incident-hunting.md) that enforce exact case, asset, source and window scope over supplied telemetry references. W23 adds [versioned incident playbook simulation](../../defense/incident-playbooks.md) with evidence prerequisites, dependency ordering and exact rollback readback. Live enforcement and ingestion remain separate work.
 
 ## Open SOC and MDR ecosystem
 
