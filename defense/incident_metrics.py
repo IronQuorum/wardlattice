@@ -73,20 +73,32 @@ def _case_row(history, tenant, start, now, targets):
 
 def dashboard(cases, policy, window_start, evaluated_at):
     """Compute historical as-of metrics from a single consistent local database read."""
-    start, now = map(timestamp, (window_start, evaluated_at))
-    require(start <= now, "invalid_incident_dashboard_window")
+    return dashboard_windows(cases, policy, [(window_start, evaluated_at)])[0]
+
+
+def dashboard_windows(cases, policy, windows):
+    """Evaluate bounded windows against one consistent, read-only journal snapshot."""
+    require(1 <= len(windows) <= 16, "invalid_incident_dashboard_window_count")
+    timestamps = [(timestamp(start), timestamp(now)) for start, now in windows]
+    require(all(start <= now for start, now in timestamps), "invalid_incident_dashboard_window")
     tenant = cases.tenant_id
     targets = _policy(policy, tenant)
-    rows = []
+    window_rows = [[] for _ in windows]
     with cases._connect() as conn:
         ids = conn.execute("SELECT case_id FROM case_ids ORDER BY case_id LIMIT ?", (MAX_REPORT_CASES + 1,)).fetchall()
         require(len(ids) <= MAX_REPORT_CASES, "incident_dashboard_case_capacity")
         for (case_id,) in ids:
             history = cases._read(conn, case_id)["history"]
             require(history, "case_journal_missing")
-            row = _case_row(history, tenant, start, now, targets)
-            if row is not None:
-                rows.append(row)
+            for rows, (start, now) in zip(window_rows, timestamps):
+                row = _case_row(history, tenant, start, now, targets)
+                if row is not None:
+                    rows.append(row)
+    return [_dashboard_report(tenant, policy, start, now, rows)
+            for (start, now), rows in zip(windows, window_rows)]
+
+
+def _dashboard_report(tenant, policy, window_start, evaluated_at, rows):
     metrics = {
         "included_cases": len(rows),
         "case_status_counts": dict(sorted(Counter(r["status"] for r in rows).items())),
