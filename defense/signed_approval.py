@@ -15,6 +15,8 @@ from defense.visibility_remediation import decide,CHANGES
 
 AUTH_DOMAIN=b"wardlattice-auth-v1\0"
 APPROVAL_DOMAIN=b"wardlattice-approval-v1\0"
+CASE_IDENTITY_DOMAIN=b"wardlattice-case-identity-v1\0"
+CASE_CAPABILITY_DOMAIN=b"wardlattice-case-capability-v1\0"
 
 def _bytes(v,n):
     try:
@@ -25,7 +27,7 @@ def _bytes(v,n):
     except (ValueError,binascii.Error):raise ContractError("invalid_signature_encoding") from None
 
 def signing_message(domain,payload):
-    require(domain in (AUTH_DOMAIN,APPROVAL_DOMAIN),"unsupported_signature_domain")
+    require(domain in (AUTH_DOMAIN, APPROVAL_DOMAIN, CASE_IDENTITY_DOMAIN, CASE_CAPABILITY_DOMAIN),"unsupported_signature_domain")
     return domain+json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False).encode("ascii")
 
 def _signature(key,domain,payload,signature):
