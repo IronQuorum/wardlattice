@@ -94,3 +94,63 @@ production outcome or security authorization. No automatic promotion,
 continuous scheduling, real telemetry ingestion, model-weight training,
 actuator, model deployment or actual human authentication exists. Any
 malformed/unauthorized transition fails closed, without changing the pointer.
+
+## Stored behavioral snapshot review
+
+The behavioral snapshot evaluator replays the current and proposed snapshots
+over the same labeled holdout cases. Store both snapshots first using the
+[behavioral baseline commands](../behavioral/README.md#persistent-candidate-baselines-experimental-offline-reference).
+The snapshots must have the same tenant, source and exact detector
+configuration. Candidate training must begin after the current snapshot's
+training ends. Holdout event IDs and time windows must be separate from both
+training sets. Each holdout case contributes one result per snapshot based
+on whether any finding was emitted. Reviewers should use representative
+positive and negative cases with complete detector windows. The evaluator
+requires enough labels in both classes and checks the candidate's false
+positive and false negative counts against both the active snapshot and the
+configured limits.
+
+The evaluation policy is a `behavioral_learning_policy` v1 record. It
+binds the baseline scope and contains a `policy_id`, a `curator_id`,
+allowed labeling `reviewer_ids`, `minimum_per_class`,
+`max_false_positives`, and `max_false_negatives`. The
+`behavioral_holdout` v1 record contains the same scope, a distinct
+`dataset_id`, the curator ID and ordered `cases`. Each case holds an ID,
+an authorized reviewer ID, a `benign` or `threat` label, UTC start and end
+times, and its normalized events. See the
+[synthetic evaluation and approval tests](../tests/behavioral/test_governed_snapshot_learning.py)
+for complete records.
+
+```bash
+python scripts/evaluate_behavioral_candidates.py \
+  --database "$BASELINE_DB" --detector "$DETECTOR" \
+  --tenant "$TENANT" --source-binding "$SOURCE_BINDING" \
+  --champion "$ACTIVE_SNAPSHOT" --candidate "$CANDIDATE_SNAPSHOT" \
+  --holdout "$HOLDOUT" --policy "$POLICY" --at "$EVALUATED_AT"
+```
+
+Use `scripts/run_behavioral_learning_registry.py --registry "$REGISTRY"`
+with `init`, `inspect`, `promote`, or `rollback`. Initialize with
+`--database`, `--detector`, `--tenant`, `--source-binding`, `--active`,
+`--policy`, `--governance`, and `--at`. Promotion takes the same scoped
+baseline store and detector, the pinned policy, `--candidate`, `--holdout`,
+`--evaluated-at`, `--approval`, and the current `--at`. Rollback takes
+the scoped store, its own `--approval`, and `--at`. Use UTC timestamps
+at second precision for journal operations.
+
+The registry reuses the existing journal and approval format. An approval
+pins the current journal anchor and generation, SHA-256 digests of the
+current and proposed pointer objects, and the digest of the entire
+recomputed evaluation report for promotion. A pointer object contains
+`snapshot_id` and `detector_digest`. Label reviewers and the curator are
+separate from promotion reviewers. The registry checks the exact policy,
+forbids reuse of an approval, and requires future candidate training to
+start after every previously consumed holdout window. A rollback can
+restore the immediately previous pointer once. Both operations leave the
+stored snapshots immutable and record their changes to a local pointer.
+
+Independently authenticate reviewers and protect approval files and
+externally recorded journal anchors. The same trust assumptions as the
+earlier learning registry apply. Labeled holdout results depend on case
+selection and provide limited offline evidence. Live deployment, telemetry
+authenticity and approval identity verification require separate controls.
