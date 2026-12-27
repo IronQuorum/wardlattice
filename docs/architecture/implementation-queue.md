@@ -103,7 +103,7 @@ W31–W49 deliver reference implementations and focused fixture validation. Live
 
 ## Enterprise adoption, gateway defense and application telemetry
 
-- [ ] W53 — Package a read-only enterprise pilot and source connection checks
+- [x] W53 — Package a read-only enterprise pilot and source connection checks ([pilot deployment](../../deploy/pilot/README.md))
 - [ ] W54 — Integrate Elastic findings, telemetry summaries and signed release evidence
 - [ ] W55 — Provide an authenticated application review queue and case handoff
 - [ ] W56 — Qualify application review at enterprise scale with durable intake and recovery

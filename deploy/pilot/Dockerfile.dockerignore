@@ -1,0 +1,12 @@
+**
+!requirements-pilot.txt
+!defense/
+!defense/**
+!scripts/
+!scripts/**
+!catalog/
+!catalog/**
+!behavioral/
+!behavioral/**
+**/__pycache__/
+**/*.pyc

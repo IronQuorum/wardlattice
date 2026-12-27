@@ -71,3 +71,9 @@ jobs:
         run: .venv-backend/bin/python scripts/validate_backend_conformance.py
       - name: Run validator unit tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Build and run the read-only pilot image
+        run: |
+          docker build --file deploy/pilot/Dockerfile --tag wardlattice-pilot:ci .
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=16m wardlattice-pilot:ci demo > /tmp/wardlattice-pilot-demo.json
+          python -c 'import json; r=json.load(open("/tmp/wardlattice-pilot-demo.json")); assert r["attachment"]["live_authorization"] is False'
