@@ -78,7 +78,7 @@ Run the [offline walkthrough](defense/release-lineage.md#walk-through-a-reviewed
 
 The original **W01–W49 reference roadmap** and the **W50–W52 application release workstream** are merged on `main`. The [implementation queue](docs/architecture/implementation-queue.md) records the implemented scope and evidence for each milestone.
 
-The [enterprise adoption workstreams](docs/architecture/enterprise-adoption-workstreams.md) track the planned pilot, application logging, AI gateway detection and decoys, and WAF integration.
+The [enterprise adoption workstreams](docs/architecture/enterprise-adoption-workstreams.md) record W53–W60. Start with the [read-only pilot deployment](deploy/pilot/README.md), then connect the [signed evidence intake](deploy/pilot/evidence-intake.md) and the [authenticated review queue](deploy/pilot/review-queue.md). The pilot also includes [structured application logging](deploy/pilot/application-logging/README.md), [AI gateway evidence](deploy/pilot/gateway/README.md), [isolated canary controls](deploy/pilot/gateway/decoy/README.md) and [WAF evidence review](deploy/pilot/waf-evidence.md). Target-environment compatibility and operational qualification remain deployment work.
 
 Production readiness requires environment-specific evidence for source and SIEM behavior, independent identity and approval services, workload isolation, protected audit, provider onboarding and service recovery. See the [architecture roadmap](docs/architecture/autonomous-defense-roadmap.md) for the broader direction and readiness gates.
 
