@@ -110,7 +110,7 @@ W31–W49 deliver reference implementations and focused fixture validation. Live
 - [x] W57 — Add structured application logging references for Spring Boot ([application logging starter](../../deploy/pilot/application-logging/README.md))
 - [x] W58 — Review defensive AI signals from Envoy and Spring Cloud Gateway projections ([gateway evidence review](../../deploy/pilot/gateway/README.md))
 - [x] W59 — Add independently approved, isolated synthetic gateway canaries ([decoy controls](../../deploy/pilot/gateway/decoy/README.md))
-- [ ] W60 — Integrate WAF events and policy observations, starting with AWS WAF
+- [x] W60 — Integrate read-only AWS WAF observations and policy comparisons ([WAF evidence review](../../deploy/pilot/waf-evidence.md))
 
 See the [enterprise adoption workstreams](enterprise-adoption-workstreams.md) for scope, dependencies and acceptance criteria.
 
