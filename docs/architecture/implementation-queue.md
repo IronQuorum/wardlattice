@@ -43,7 +43,7 @@ W07 unifies the five existing behavioral algorithms under one [registered YAML r
 - [x] W17 — Human and agent participant registry (local identity bindings, ownership and lifecycle)
 - [x] W18 — Agent identity and capability contracts (offline signed assertion and case-scoped grant verification)
 - [x] W19 — Alert correlation and incident creation (offline exact asset correlation and idempotent local case creation)
-- [ ] W20 — Automated triage and investigation
+- [x] W20 — Automated triage and investigation (read-only scoped evidence and investigation brief)
 - [ ] W21 — Incident evidence graph and timeline
 - [ ] W22 — Threat hunting framework
 - [ ] W23 — Response playbook engine
@@ -55,7 +55,7 @@ W07 unifies the five existing behavioral algorithms under one [registered YAML r
 - [ ] W29 — Incident simulation and response validation
 - [ ] W30 — Post-incident learning and threat-model updates
 
-W16 adds [local incident case management](../../defense/incident-cases.md) with scoped case creation, revision-checked transitions, evidence references, pagination, and an externally checkable audit chain. W17 adds a [participant directory](../../defense/incident-participants.md) for exact tenant-scoped human and agent bindings with owner-dependent lifecycle. W18 adds [signed incident capability contracts](../../defense/incident-capabilities.md) scoped to an exact request, case revision and current participant. W19 adds [scoped alert correlation](../../defense/incident-correlation.md) and explicit local case creation using closed windows and independent source groups. Live enforcement and ingestion remain separate work.
+W16 adds [local incident case management](../../defense/incident-cases.md) with scoped case creation, revision-checked transitions, evidence references, pagination, and an externally checkable audit chain. W17 adds a [participant directory](../../defense/incident-participants.md) for exact tenant-scoped human and agent bindings with owner-dependent lifecycle. W18 adds [signed incident capability contracts](../../defense/incident-capabilities.md) scoped to an exact request, case revision and current participant. W19 adds [scoped alert correlation](../../defense/incident-correlation.md) and explicit local case creation using closed windows and independent source groups. W20 adds an [automated triage brief](../../defense/incident-triage.md) that recomputes correlation, application context and threat evidence for the exact local case. Live enforcement and ingestion remain separate work.
 
 ## Open SOC and MDR ecosystem
 

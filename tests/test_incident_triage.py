@@ -1,0 +1,116 @@
+"""Recompute incident triage from synthetic local source evidence."""
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from defense.discovery import reconcile
+from defense.engine import ContractError, digest
+from defense.incident_cases import IncidentCases
+from defense.incident_correlation import materialize
+from defense.incident_triage import triage
+from scripts.run_incident_triage import main
+
+ROOT = Path(__file__).resolve().parents[1] / "defense"
+DISCOVERY_AT = "2026-12-25T12:00:30Z"
+AT = "2026-12-25T12:06:00Z"
+
+
+def read(path):
+    return json.loads((ROOT / path).read_text(encoding="utf-8"))
+
+
+class IncidentTriageTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.bundle = read("discovery_examples/current.json")
+        self.profile = read("discovery_examples/profile.json")
+        graph = reconcile(self.bundle, self.profile, DISCOVERY_AT)
+        self.tenant = graph["tenant_id"]
+        self.asset = next(node for node in graph["assets"] if node["key"]["kind"] == "workload")
+        self.policy = {"record_type": "incident_correlation_policy", "contract_version": "1.0",
+                       "tenant_id": self.tenant, "policy_id": "triage-fixture-correlation",
+                       "discovery_profile_digest": digest(self.profile), "actor_id": "correlation-service",
+                       "max_graph_age_seconds": 600, "max_alert_age_seconds": 900, "window_seconds": 300,
+                       "minimum_alerts": 2, "minimum_independence_groups": 2, "opening_severity": "high",
+                       "bindings": [{"source_binding_id": f"source-{i}", "independence_group": f"group-{i}",
+                                     "detector_id": "fixture-detector", "signal": "fixture-signal", "family": "fixture",
+                                     "mappings": [{"subject": "fixture-workload", "asset": self.asset["key"]}]}
+                                    for i in (1, 2)]}
+        self.alerts = {"record_type": "incident_alert_references", "contract_version": "1.0",
+                       "tenant_id": self.tenant, "graph_id": graph["graph_id"],
+                       "records": [{"alert_id": f"ref-{i}", "source_binding_id": f"source-{i}",
+                                    "detector_id": "fixture-detector", "signal": "fixture-signal",
+                                    "subject": "fixture-workload", "observed_at": DISCOVERY_AT,
+                                    "evidence_digest": str(i) * 64} for i in (1, 2)]}
+        self.cases = IncidentCases.initialize(Path(temp.name) / "cases.sqlite", self.tenant)
+        written = materialize(self.cases, self.bundle, self.profile, DISCOVERY_AT, self.policy, self.alerts, AT)
+        self.case_id = written["case_creations"][0]["case_id"]
+        self.identity_policy = read("application_examples/policy.json")
+        self.identity_claims = read("application_examples/claims.json")
+        self.context_policy = read("context_examples/policy.json")
+        self.context_claims = read("context_examples/claims.json")
+
+    def result(self, **changes):
+        args = dict(cases=self.cases, case_id=self.case_id, bundle=self.bundle, discovery_profile=self.profile,
+                    discovery_at=DISCOVERY_AT, correlation_policy=self.policy, alerts=self.alerts,
+                    identity_policy=self.identity_policy, identity_claims=self.identity_claims,
+                    context_policy=self.context_policy, context_claims=self.context_claims, evaluated_at=AT)
+        return triage(**(args | changes))
+
+    def test_report_recomputes_inventory_and_preserves_case(self):
+        state = self.cases.inspect(self.case_id)
+        result = self.result()
+        self.assertEqual(result, self.result())
+        self.assertEqual(result["case_anchor"], state["anchor"])
+        self.assertEqual(result["asset_id"], self.asset["asset_id"])
+        self.assertIsNotNone(result["application_id"])
+        self.assertEqual(result["review_priority"], "prompt_review")
+        self.assertIn("high_opening_severity", result["priority_reasons"])
+        self.assertEqual(len(result["source_alerts"]), 2)
+        self.assertTrue(result["scenario_ids"])
+        self.assertTrue(result["direct_relationships"])
+        self.assertIn("review_source_evidence_and_timing", result["review_tasks"])
+        self.assertFalse(result["compromise_established"])
+        self.assertEqual(self.cases.inspect(self.case_id), state)
+
+    def test_missing_alert_group_or_changed_case_seed_fails_closed(self):
+        with self.assertRaisesRegex(ContractError, "correlation_missing"):
+            self.result(alerts=self.alerts | {"records": self.alerts["records"][:1]})
+        with self.assertRaisesRegex(ContractError, "correlation_mismatch"):
+            self.result(correlation_policy=self.policy | {"opening_severity": "low"})
+
+    def test_does_not_reuse_unbound_context(self):
+        with self.assertRaisesRegex(ContractError, "context_graph_binding"):
+            self.result(context_claims=self.context_claims | {"graph_id": "other-graph"})
+
+    def test_closed_case_routes_retrospective_review_only(self):
+        for revision, status in enumerate(("triaged", "investigating", "resolved", "closed"), 1):
+            evidence = [{"kind": "disposition", "digest": "d" * 64}] if status == "resolved" else []
+            self.cases.transition({"tenant_id": self.tenant, "case_id": self.case_id,
+                                   "request_id": "step-" + status, "actor_id": "human-reviewer",
+                                   "expected_revision": revision, "status": status, "at": AT,
+                                   "rationale": "Synthetic review", "evidence": evidence})
+        result = self.result()
+        self.assertEqual(result["case_status"], "closed")
+        self.assertEqual(result["review_priority"], "retrospective")
+        self.assertEqual(result["review_tasks"], ["review_case_disposition"])
+
+    def test_cli_produces_the_same_read_only_brief(self):
+        root = self.cases.path.parent
+        policy, alerts = root / "policy.json", root / "alerts.json"
+        policy.write_text(json.dumps(self.policy), encoding="utf-8")
+        alerts.write_text(json.dumps(self.alerts), encoding="utf-8")
+        opts = {"database": self.cases.path, "tenant": self.tenant, "case": self.case_id,
+                "bundle": ROOT / "discovery_examples/current.json", "profile": ROOT / "discovery_examples/profile.json",
+                "correlation-policy": policy, "alerts": alerts, "discovery-at": DISCOVERY_AT, "at": AT,
+                "identity-policy": ROOT / "application_examples/policy.json",
+                "identity-claims": ROOT / "application_examples/claims.json",
+                "context-policy": ROOT / "context_examples/policy.json",
+                "context-claims": ROOT / "context_examples/claims.json"}
+        with redirect_stdout(StringIO()) as output:
+            self.assertEqual(main([arg for k, v in opts.items() for arg in ("--" + k, str(v))]), 0)
+        self.assertEqual(json.loads(output.getvalue()), self.result())
