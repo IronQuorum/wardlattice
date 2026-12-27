@@ -1,0 +1,52 @@
+[
+  {
+    "detector_id": "service-action-class-rarity-behavioral",
+    "entity": {
+      "domain": "application",
+      "entity_id": "synthetic-entity-1",
+      "entity_type": "service_identity",
+      "feature_name": "admin_export",
+      "feature_type": "action_class"
+    },
+    "evidence": {
+      "baseline_feature_count": 0,
+      "baseline_feature_share": 0.0,
+      "baseline_observations": 30,
+      "evaluation_feature_count": 2,
+      "maximum_baseline_share": 0.05
+    },
+    "explanation": "A normalized feature was absent or rare in a mature entity-specific baseline and met the evaluation count threshold.",
+    "schema_version": "1.0",
+    "severity": "medium",
+    "signal": "categorical_novelty",
+    "window": {
+      "end": "2026-12-25T12:00:00Z",
+      "start": "2026-12-25T11:45:00Z"
+    }
+  },
+  {
+    "detector_id": "service-action-class-rarity-behavioral",
+    "entity": {
+      "domain": "application",
+      "entity_id": "synthetic-entity-1",
+      "entity_type": "service_identity",
+      "feature_name": "infrequent_reviewed_activity",
+      "feature_type": "action_class"
+    },
+    "evidence": {
+      "baseline_feature_count": 1,
+      "baseline_feature_share": 0.03333333,
+      "baseline_observations": 30,
+      "evaluation_feature_count": 2,
+      "maximum_baseline_share": 0.05
+    },
+    "explanation": "A normalized feature was absent or rare in a mature entity-specific baseline and met the evaluation count threshold.",
+    "schema_version": "1.0",
+    "severity": "medium",
+    "signal": "categorical_rarity",
+    "window": {
+      "end": "2026-12-25T12:00:00Z",
+      "start": "2026-12-25T11:45:00Z"
+    }
+  }
+]

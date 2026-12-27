@@ -62,3 +62,25 @@ unresolved. Tests also exercise direct GitHub and AWS identity scopes.
 Actual source authentication, feed scheduling, cursor persistence,
 attribution mapping and production validation remain adopter responsibilities.
 The output is review-only, never execution or remediation authority.
+
+## Behavioral finding review
+
+The offline behavioral review joins findings to existing asset-scoped scenarios. It recomputes application membership and the threat model from the same discovery and context evidence. An independently managed policy pins the tenant, graph, source binding, detector digest and catalog ID. It lists the allowed signals and scenario templates, a freshness limit, and exact mappings from the detector's entity field to canonical inventory keys. Only current inventory assets can receive a scenario association. Application membership is reported when independently resolved.
+
+The report carries a finding digest and exact scenario IDs. Stale findings, missing or stale assets, and findings with no applicable template remain visible for review. Findings with a future or reversed window, a disallowed signal, or an inconsistent policy binding fail validation. The report provides advisory context for an analyst. Source authenticity, proof of compromise, coverage validation, and changes to threat or response state remain outside this reference.
+
+Replay the synthetic example from the repository root:
+
+```bash
+python scripts/run_behavioral_threat_review.py \
+  --bundle defense/discovery_examples/current.json \
+  --profile defense/discovery_examples/profile.json \
+  --identity-policy defense/application_examples/policy.json \
+  --identity-claims defense/application_examples/claims.json \
+  --context-policy defense/context_examples/policy.json \
+  --context-claims defense/context_examples/claims.json \
+  --behavior-policy defense/behavioral_threat_examples/policy.json \
+  --detector behavioral/detectors/application/service_action_class_rarity/detector.yaml \
+  --findings defense/behavioral_threat_examples/findings.json \
+  --source-binding synthetic-application-audit --at 2026-12-25T12:00:30Z
+```
