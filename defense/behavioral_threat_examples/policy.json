@@ -1,0 +1,30 @@
+{
+  "catalog_detection_id": "f5e57735-4461-5870-8d59-5648bf6ba079",
+  "contract_version": "1.0",
+  "detector_digest": "ab712049f4edd5f77c0b7af62b500d3f52bfda84e03be4f53d080cb4cbbaef2d",
+  "entity_field": "entity_id",
+  "graph_id": "2b39449980490222134c213000d47bd45f0101a4a0f71315dee8988966d145ff",
+  "mappings": [
+    {
+      "asset": {
+        "kind": "workload",
+        "namespace": "k8s.lab.cluster-a",
+        "native_id": "synthetic-deployment-uid-01",
+        "tenant_id": "lab-enterprise"
+      },
+      "entity": "synthetic-entity-1"
+    }
+  ],
+  "max_age_seconds": 300,
+  "policy_id": "synthetic-behavior-policy",
+  "record_type": "behavioral_threat_policy",
+  "signals": [
+    "categorical_novelty",
+    "categorical_rarity"
+  ],
+  "source_binding_id": "synthetic-application-audit",
+  "templates": [
+    "asset-audit"
+  ],
+  "tenant_id": "lab-enterprise"
+}
