@@ -15,6 +15,7 @@ from defense.engine import ContractError, digest
 from defense.incident_cases import IncidentCases
 from defense.incident_correlation import materialize
 from defense.incident_triage import triage
+from defense.incident_validation import validate_scenario
 from defense.incident_evidence_graph import evidence_graph
 from scripts.run_incident_evidence_graph import main as evidence_cli
 from scripts.run_incident_hunt import main as hunt_cli
@@ -268,3 +269,32 @@ class IncidentTriageTests(unittest.TestCase):
         self.assertEqual(result["provider_package"], json.loads(outward.getvalue()))
         self.assertEqual(result["internal_binding"]["case_id"], self.case_id)
         self.assertNotIn(self.case_id, outward.getvalue())
+
+    def test_synthetic_scenario_validates_case_replay_and_preserves_existing_store(self):
+        before = self.cases.inspect(self.case_id)
+        inputs = (self.bundle, self.profile, DISCOVERY_AT, self.policy, self.alerts, self.identity_policy,
+                  self.identity_claims, self.context_policy, self.context_claims, AT)
+        scenario = {"record_type": "incident_validation_scenario", "contract_version": "1.0",
+                    "mode": "synthetic_fixture", "tenant_id": self.tenant, "scenario_id": "fixture-validation",
+                    "expected_case_count": 1, "expected_unmatched_reasons": [], "expected_simulated_steps": 1}
+        playbook = {"record_type": "incident_review_playbook", "contract_version": "1.0",
+                    "tenant_id": self.tenant, "playbook_id": "local-mock", "version": "1.0.0",
+                    "steps": [{"step_id": "review", "action": "prepare_evidence_review",
+                               "depends_on": [], "requires_node_kinds": ["source_alert"]}]}
+        policy = {"record_type": "incident_playbook_policy", "contract_version": "1.0", "tenant_id": self.tenant,
+                  "policy_id": "fixture-playbook", "approved_playbooks": [digest(playbook)]}
+        result = validate_scenario(inputs, scenario, policy, playbook)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["case_count"], 1)
+        self.assertEqual(result["case_creation_replay"], "verified")
+        self.assertTrue(result["case_checks"][0]["case_preserved"])
+        self.assertEqual(self.cases.inspect(self.case_id), before)
+        with self.assertRaisesRegex(ContractError, "step_count"):
+            validate_scenario(inputs, scenario | {"expected_simulated_steps": 2}, policy, playbook)
+        single = list(inputs)
+        single[4] = self.alerts | {"records": self.alerts["records"][:1]}
+        denied = validate_scenario(tuple(single), scenario | {"expected_case_count": 0,
+                                                               "expected_simulated_steps": 0}, policy, playbook)
+        self.assertEqual(denied["case_checks"], [])
+        with self.assertRaisesRegex(ContractError, "fixture_only"):
+            validate_scenario(inputs, scenario | {"mode": "live"}, policy, playbook)
