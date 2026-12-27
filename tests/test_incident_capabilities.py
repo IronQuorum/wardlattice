@@ -8,10 +8,11 @@ import unittest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from defense.engine import ContractError, digest
+from defense.incident_autonomy import decide
 from defense.incident_capabilities import AUDIENCE, verify_use
 from defense.incident_cases import IncidentCases
 from defense.incident_participants import ParticipantRegistry
-from defense.signed_approval import CASE_CAPABILITY_DOMAIN, CASE_IDENTITY_DOMAIN, signing_message
+from defense.signed_approval import CASE_ACTION_APPROVAL_DOMAIN, CASE_CAPABILITY_DOMAIN, CASE_IDENTITY_DOMAIN, signing_message
 
 TENANT = "fixture-tenant"
 ISSUER = "https://broker.example.invalid/"
@@ -141,3 +142,28 @@ class IncidentCapabilityTests(unittest.TestCase):
         self.assertEqual(result["participant_id"], "human-1")
         self.assertEqual(result["capability"], "case.transition")
         self.assertEqual(self.cases.inspect("case-1")["state"]["revision"], 1)
+
+    def test_full_autonomy_decision_requires_a_distinct_human_reviewer_key(self):
+        reviewer = Ed25519PrivateKey.generate()
+        self.participants.register({"tenant_id": TENANT, "participant_id": "human-reviewer", "kind": "human",
+                                    "issuer": ISSUER, "subject": "subject-reviewer", "owner_id": None,
+                                    "managed_by": "admin", "at": INITIAL})
+        autonomy = {"record_type": "incident_autonomy_policy", "contract_version": "1.0", "tenant_id": TENANT,
+                    "policy_id": "fixture-autonomy", "capability_policy_digest": digest(self.policy),
+                    "max_approval_seconds": 120,
+                    "rules": [{"kind": "agent", "capability": "case.read", "mode": "requires_approval"}],
+                    "reviewer_keys": [{"key_id": "reviewer", "participant_id": "human-reviewer",
+                                       "public_key": b64encode(reviewer.public_key().public_bytes_raw()).decode("ascii"),
+                                       "capabilities": ["case.read"]}]}
+        auth, grant = self.tokens()
+        result = decide(self.participants, self.cases, self.policy, autonomy, self.request, auth, grant, CHECKED)
+        self.assertEqual(result["decision"], "approval_required")
+        approval = {"record_type": "incident_action_approval", "contract_version": "1.0", "tenant_id": TENANT,
+                    "approval_id": "reviewer-approval", "policy_digest": digest(autonomy),
+                    "request_digest": digest(self.request), "grant_digest": digest(grant),
+                    "reviewer_id": "human-reviewer", "reviewer_revision": 1, "decision": "approve",
+                    "issued_at": ISSUED, "expires_at": AUTH_END}
+        signed = sign(reviewer, "reviewer", CASE_ACTION_APPROVAL_DOMAIN, approval)
+        result = decide(self.participants, self.cases, self.policy, autonomy, self.request, auth, grant, CHECKED, signed)
+        self.assertEqual(result["decision"], "approved_local_review")
+        self.assertFalse(result["live_authorization"])
