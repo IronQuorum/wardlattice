@@ -101,9 +101,22 @@ W31–W49 deliver reference implementations and focused fixture validation. Live
 - [x] W51 — Compare scoped telemetry, detection, threat and exposure observations across committed release windows ([release impact](../../defense/release-lineage.md#compare-application-security-evidence)).
 - [x] W52 — Record the reviewed dossier and accountable case lead under independently signed case approval ([case attachment walkthrough](../../defense/release-lineage.md#walk-through-a-reviewed-case-attachment)).
 
+## Enterprise adoption, gateway defense and application telemetry
+
+- [ ] W53 — Package a read-only enterprise pilot and source connection checks
+- [ ] W54 — Integrate Elastic findings, telemetry summaries and signed release evidence
+- [ ] W55 — Provide an authenticated application review queue and case handoff
+- [ ] W56 — Qualify application review at enterprise scale with durable intake and recovery
+- [ ] W57 — Add automatic structured application logging for Spring Boot, Logback and Log4j2
+- [ ] W58 — Add Envoy and Spring Cloud Gateway adapters for AI attack signals
+- [ ] W59 — Add independently governed, isolated decoys for AI gateway routes
+- [ ] W60 — Integrate WAF events and policy observations, starting with AWS WAF
+
+See the [enterprise adoption workstreams](enterprise-adoption-workstreams.md) for scope, dependencies and acceptance criteria.
+
 ## Dependency and acceptance gates
 
-W01–W52 are stable backlog IDs, not assigned PR numbers. Implement tenant isolation (W27), scoped identity (W18), independent approvals (W25) and execution isolation (W34) before enabling external provider access (W26) or live agent actions. Earlier milestones may use synthetic local fixtures only. W17 supports humans and third-party agents; W21 requires evidence provenance and chain of custody; W23 requires versioned dry-run and rollback; W24 requires takeover and shift handover; W28 includes MTTD, MTTR and investigation quality; W29 includes adversarial simulations. Each milestone requires regression tests, explicit limitations and review before merge.
+W01–W60 are stable backlog IDs with independent GitHub PR numbers. Implement tenant isolation (W27), scoped identity (W18), independent approvals (W25) and execution isolation (W34) before enabling external provider access (W26) or live agent actions. Earlier milestones may use synthetic local fixtures only. W17 supports humans and third-party agents; W21 requires evidence provenance and chain of custody; W23 requires versioned dry-run and rollback; W24 requires takeover and shift handover; W28 includes MTTD, MTTR and investigation quality; W29 includes adversarial simulations. Each milestone requires regression tests, explicit limitations and review before merge.
 
 ## MDR security requirements
 
