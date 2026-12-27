@@ -65,7 +65,7 @@ W16 adds [local incident case management](../../defense/incident-cases.md) with 
 - [x] W34 — Agent execution security and workload identity
 - [x] W35 — Agent security assurance and adversarial evaluation
 - [x] W36 — Shared responsibility framework
-- [ ] W37 — Detection content federation and provenance
+- [x] W37 — Detection content federation and provenance
 - [ ] W38 — Independent MDR provider assurance
 - [ ] W39 — Incident and provider portability
 - [ ] W40 — SOC economics and FinOps

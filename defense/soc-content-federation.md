@@ -1,0 +1,5 @@
+# Detection content federation
+
+Use `defense.soc_content_federation.verify_package` to evaluate an offline content exchange. Supply the expected tenant, publisher, package and Ed25519 public key from independently managed configuration. The publisher signs the canonical manifest with the `DETECTION_PACKAGE_DOMAIN` signing domain. The manifest binds that configuration, its revision window and the exact artifact hashes. The caller supplies the last accepted revision for this tenant and package from its own durable state.
+
+The verifier accepts bounded mappings of artifact names to bytes. Package names use flat ASCII filenames. Supported manifest kinds cover Sigma rules, telemetry mappings and test fixtures. A successful review provides the manifest digest and publisher provenance for subsequent content validation. The caller remains responsible for trusted revision storage, revocation and independent promotion review. The verifier performs no network, archive unpacking, artifact execution or deployment.
