@@ -61,12 +61,12 @@ W16 adds [local incident case management](../../defense/incident-cases.md) with 
 
 - [x] W31 — SOC operating models and ownership ([local ownership review](../../defense/soc-operating-model.md))
 - [x] W32 — Bring your own LLM and model routing ([offline route selection](../../defense/soc-model-routing.md))
-- [x] W33 — Agent interoperability: APIs, MCP and A2A
-- [x] W34 — Agent execution security and workload identity
-- [x] W35 — Agent security assurance and adversarial evaluation
-- [x] W36 — Shared responsibility framework
-- [x] W37 — Detection content federation and provenance
-- [x] W38 — Independent MDR provider assurance
+- [x] W33 — Agent interoperability: APIs, MCP and A2A ([scoped protocol fixtures](../../defense/soc-agent-interop.md))
+- [x] W34 — Agent execution security and workload identity ([independent workload isolation evidence](../../defense/soc-workload-isolation.md))
+- [x] W35 — Agent security assurance and adversarial evaluation ([defensive isolation assurance fixtures](../../defense/soc-agent-assurance.md))
+- [x] W36 — Shared responsibility framework ([tenant control responsibility review](../../defense/soc-shared-responsibility.md))
+- [x] W37 — Detection content federation and provenance ([signed detection package provenance](../../defense/soc-content-federation.md))
+- [x] W38 — Independent MDR provider assurance ([independent MDR control assessments](../../defense/soc-provider-assurance.md))
 - [x] W39 — Incident and provider portability ([minimized local export and readback](../../defense/soc-incident-portability.md))
 - [x] W40 — SOC economics and FinOps ([offline metering and budget estimates](../../defense/soc-finops.md))
 - [x] W41 — Continuous SOC evaluation and historical replay ([read-only historical checkpoints](../../defense/soc-historical-replay.md))
@@ -80,13 +80,17 @@ W16 adds [local incident case management](../../defense/incident-cases.md) with 
 - [x] W46 — Portable security validation evidence and framework interoperability (reuse existing replay contracts) ([synthetic SARIF projection and readback](../../defense/soc-validation-exchange.md))
 - [x] W47 — Threat-model-driven red-team agent coordination for approved isolated simulations (reuse agent registry and orchestration) ([read-only coordination of defensive fixture evidence](../../defense/soc-fixture-coordination.md))
 - [x] W48 — Purple-team correlation of simulation evidence, telemetry and detection coverage (reuse assurance and replay) ([synthetic evidence, signal and detection correlation](../../defense/soc-purple-review.md))
-- [ ] W49 — Independent remediation retesting and reviewed adversarial evidence feedback (reuse verification and learning)
+- [x] W49 — Independent remediation retesting and reviewed adversarial evidence feedback (reuse verification and learning) ([independently signed local retest and advisory feedback](../../defense/soc-remediation-retest.md))
+
+### Verification scope
+
+W31–W49 deliver reference implementations and focused fixture validation. Live provider onboarding, production workload isolation, target SIEM runtime validation and enterprise failover require deployment-specific authorization and verification. W45 and W47 restrict validation to existing defensive fixtures under independent approval and isolation evidence.
 
 ### Reuse and overlap decisions
 
 - Extend [vulnerability intelligence](../../defense/vulnerability-intelligence.md) and enterprise risk; do not recreate CVE, KEV, EPSS, CVSS, CycloneDX or VEX contracts. W43 adds independently acquired intelligence and evidence, not exploit execution.
 - Extend [continuous risk](../../defense/continuous-risk.md) and environment context; reported flow/dependency paths are not proven attack paths. W44 adds independently sourced runtime applicability and reachability evidence; unknown remains unknown.
-- W45–W47 reuse signed approval, controlled execution, W18/W25/W27/W34 and W33. Default to synthetic fixtures and isolated, explicitly authorized labs; no autonomous production exploitation or scope expansion. Independent authorization, isolation, revocation and stop controls precede any execution.
+- W45–W47 reuse signed approval, controlled execution, W18/W25/W27/W34 and W33. Use pinned synthetic defensive fixtures, independently approved case review, isolation evidence, revocation checks and stop controls.
 - Fold AI red teaming into W35; incident simulation into W29; historical replay and evaluation into W41. W48 adds the missing cross-domain simulation-to-detection evidence join, not another replay engine.
 - W49 extends [outcome verification](../../defense/outcome-verification.md), W14 and W30; no separate learning or remediation engine. Retest evidence cannot automatically promote baselines or close incidents.
 - Before opening each engineering PR, inspect merged code, schemas and tests, identify reuse and update the existing milestone if overlap is found. This is a documentation-level overlap review, not a full code audit.
