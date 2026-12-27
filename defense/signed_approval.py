@@ -24,6 +24,7 @@ POST_INCIDENT_REVIEW_DOMAIN=b"wardlattice-post-incident-review-v1\0"
 WORKLOAD_ISOLATION_DOMAIN=b"wardlattice-workload-isolation-v1\0"
 DETECTION_PACKAGE_DOMAIN=b"wardlattice-detection-package-v1\0"
 MDR_ASSURANCE_DOMAIN=b"wardlattice-mdr-assurance-v1\0"
+INTELLIGENCE_FEED_DOMAIN=b"wardlattice-intelligence-feed-v1\0"
 
 def _bytes(v,n):
     try:
@@ -34,7 +35,7 @@ def _bytes(v,n):
     except (ValueError,binascii.Error):raise ContractError("invalid_signature_encoding") from None
 
 def signing_message(domain,payload):
-    require(domain in (AUTH_DOMAIN, APPROVAL_DOMAIN, CASE_IDENTITY_DOMAIN, CASE_CAPABILITY_DOMAIN, CASE_ACTION_APPROVAL_DOMAIN, MDR_RECEIPT_DOMAIN, TENANT_DELEGATION_DOMAIN, POST_INCIDENT_REVIEW_DOMAIN, WORKLOAD_ISOLATION_DOMAIN, DETECTION_PACKAGE_DOMAIN, MDR_ASSURANCE_DOMAIN),"unsupported_signature_domain")
+    require(domain in (AUTH_DOMAIN, APPROVAL_DOMAIN, CASE_IDENTITY_DOMAIN, CASE_CAPABILITY_DOMAIN, CASE_ACTION_APPROVAL_DOMAIN, MDR_RECEIPT_DOMAIN, TENANT_DELEGATION_DOMAIN, POST_INCIDENT_REVIEW_DOMAIN, WORKLOAD_ISOLATION_DOMAIN, DETECTION_PACKAGE_DOMAIN, MDR_ASSURANCE_DOMAIN, INTELLIGENCE_FEED_DOMAIN),"unsupported_signature_domain")
     return domain+json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False).encode("ascii")
 
 def _signature(key,domain,payload,signature):
