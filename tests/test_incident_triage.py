@@ -15,6 +15,7 @@ from defense.incident_triage import triage
 from defense.incident_evidence_graph import evidence_graph
 from scripts.run_incident_evidence_graph import main as evidence_cli
 from scripts.run_incident_hunt import main as hunt_cli
+from scripts.run_incident_playbook import main as playbook_cli
 from scripts.run_incident_triage import main
 
 ROOT = Path(__file__).resolve().parents[1] / "defense"
@@ -188,4 +189,42 @@ class IncidentTriageTests(unittest.TestCase):
         self.assertEqual(result["evidence_graph_digest"], graph["evidence_graph_digest"])
         self.assertEqual(result["total_matches"], 1)
         self.assertEqual(result["matches"][0]["record_id"], "fixture-hunt-event")
+        self.assertEqual(self.cases.inspect(self.case_id), case)
+
+    def test_playbook_cli_dry_run_and_reversal_use_current_case_anchor(self):
+        root = self.cases.path.parent
+        case = self.cases.inspect(self.case_id)
+        playbook = {"record_type": "incident_review_playbook", "contract_version": "1.0",
+                    "tenant_id": self.tenant, "playbook_id": "fixture-playbook", "version": "1.0.0",
+                    "steps": [{"step_id": "review", "action": "prepare_evidence_review",
+                               "depends_on": [], "requires_node_kinds": ["source_alert"]}]}
+        initial = {"record_type": "incident_playbook_simulation_state", "contract_version": "1.0",
+                   "tenant_id": self.tenant, "case_id": self.case_id, "case_anchor": case["anchor"], "markers": []}
+        inputs = {"correlation-policy": self.policy, "alerts": self.alerts, "playbook": playbook, "initial": initial,
+                  "playbook-policy": {"record_type": "incident_playbook_policy", "contract_version": "1.0",
+                                      "tenant_id": self.tenant, "policy_id": "fixture-playbook-policy",
+                                      "approved_playbooks": [digest(playbook)]}}
+        opts = {"database": self.cases.path, "tenant": self.tenant, "case": self.case_id,
+                "bundle": ROOT / "discovery_examples/current.json", "profile": ROOT / "discovery_examples/profile.json",
+                "discovery-at": DISCOVERY_AT, "at": AT,
+                "identity-policy": ROOT / "application_examples/policy.json",
+                "identity-claims": ROOT / "application_examples/claims.json",
+                "context-policy": ROOT / "context_examples/policy.json",
+                "context-claims": ROOT / "context_examples/claims.json"}
+        for name, value in inputs.items():
+            path = root / f"{name}.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            opts[name] = path
+        args = [arg for k, v in opts.items() for arg in ("--" + k, str(v))]
+        with redirect_stdout(StringIO()) as output:
+            self.assertEqual(playbook_cli(["dry-run", *args]), 0)
+        simulated = json.loads(output.getvalue())
+        self.assertEqual(simulated["steps"][0]["status"], "simulated")
+        receipt, current = root / "receipt.json", root / "current.json"
+        receipt.write_text(json.dumps(simulated), encoding="utf-8")
+        current.write_text(json.dumps(simulated["after"]), encoding="utf-8")
+        with redirect_stdout(StringIO()) as output:
+            self.assertEqual(playbook_cli(["rollback", *args, "--receipt", str(receipt),
+                                           "--current", str(current)]), 0)
+        self.assertEqual(json.loads(output.getvalue())["after"], initial)
         self.assertEqual(self.cases.inspect(self.case_id), case)
