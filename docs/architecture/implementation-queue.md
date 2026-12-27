@@ -74,7 +74,7 @@ W16 adds [local incident case management](../../defense/incident-cases.md) with 
 
 ## Continuous adversarial validation
 
-- [ ] W43 — Continuous vulnerability intelligence acquisition and exploit-evidence provenance (extend existing adapters)
+- [x] W43 — Continuous vulnerability intelligence acquisition and exploit-evidence provenance (extend existing adapters) ([CISA KEV metadata and collector receipts; adopter-managed polling](../../defense/vulnerability-intelligence.md))
 - [ ] W44 — Runtime vulnerability applicability and reachability evidence (extend asset correlation and graph review)
 - [ ] W45 — Authorized adversarial validation contracts and isolated lab adapters (reuse approval and execution gates)
 - [ ] W46 — Portable security validation evidence and framework interoperability (reuse existing replay contracts)
