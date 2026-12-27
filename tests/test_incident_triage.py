@@ -14,6 +14,7 @@ from defense.incident_correlation import materialize
 from defense.incident_triage import triage
 from defense.incident_evidence_graph import evidence_graph
 from scripts.run_incident_evidence_graph import main as evidence_cli
+from scripts.run_incident_hunt import main as hunt_cli
 from scripts.run_incident_triage import main
 
 ROOT = Path(__file__).resolve().parents[1] / "defense"
@@ -148,3 +149,43 @@ class IncidentTriageTests(unittest.TestCase):
         with patch.object(self.cases, "inspect", side_effect=[first, second]):
             with self.assertRaisesRegex(ContractError, "case_changed"):
                 self.result(renderer=evidence_graph)
+
+    def test_hunt_cli_scopes_matches_to_verified_incident_evidence(self):
+        root = self.cases.path.parent
+        case = self.cases.inspect(self.case_id)
+        graph = self.result(renderer=evidence_graph)
+        observed = graph["timeline"][0]["at"]
+        objects = {
+            "correlation-policy": self.policy, "alerts": self.alerts,
+            "hunt-policy": {"record_type": "incident_hunt_policy", "contract_version": "1.0",
+                            "tenant_id": self.tenant, "policy_id": "fixture-hunt-policy", "max_window_seconds": 900,
+                            "templates": [{"template_id": "activity-review", "source_binding_ids": ["source-1"],
+                                           "predicates": {"activity_class": ["review-category"]}, "max_results": 10}]},
+            "hunt-request": {"tenant_id": self.tenant, "case_id": self.case_id, "case_anchor": case["anchor"],
+                             "template_id": "activity-review", "window_start": "2026-12-25T12:00:00Z",
+                             "window_end": "2026-12-25T12:05:00Z"},
+            "telemetry": {"record_type": "incident_hunt_telemetry", "contract_version": "1.0",
+                          "tenant_id": self.tenant, "graph_id": graph["discovery_graph_id"],
+                          "records": [{"record_id": "fixture-hunt-event", "source_binding_id": "source-1",
+                                       "asset_id": self.asset["asset_id"], "observed_at": observed,
+                                       "evidence_digest": "e" * 64,
+                                       "attributes": {"activity_class": "review-category"}}]},
+        }
+        opts = {"database": self.cases.path, "tenant": self.tenant, "case": self.case_id,
+                "bundle": ROOT / "discovery_examples/current.json", "profile": ROOT / "discovery_examples/profile.json",
+                "discovery-at": DISCOVERY_AT, "at": AT,
+                "identity-policy": ROOT / "application_examples/policy.json",
+                "identity-claims": ROOT / "application_examples/claims.json",
+                "context-policy": ROOT / "context_examples/policy.json",
+                "context-claims": ROOT / "context_examples/claims.json"}
+        for name, value in objects.items():
+            path = root / f"{name}.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            opts[name] = path
+        with redirect_stdout(StringIO()) as hunt_result:
+            self.assertEqual(hunt_cli([arg for k, v in opts.items() for arg in ("--" + k, str(v))]), 0)
+        result = json.loads(hunt_result.getvalue())
+        self.assertEqual(result["evidence_graph_digest"], graph["evidence_graph_digest"])
+        self.assertEqual(result["total_matches"], 1)
+        self.assertEqual(result["matches"][0]["record_id"], "fixture-hunt-event")
+        self.assertEqual(self.cases.inspect(self.case_id), case)
