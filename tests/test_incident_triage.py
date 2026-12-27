@@ -1,4 +1,5 @@
 """Recompute incident triage from synthetic local source evidence."""
+from base64 import b64encode
 from contextlib import redirect_stdout
 from io import StringIO
 import json
@@ -6,6 +7,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from defense.discovery import reconcile
 from defense.engine import ContractError, digest
@@ -17,6 +20,7 @@ from scripts.run_incident_evidence_graph import main as evidence_cli
 from scripts.run_incident_hunt import main as hunt_cli
 from scripts.run_incident_playbook import main as playbook_cli
 from scripts.run_incident_triage import main
+from scripts.run_mdr_fixture_exchange import main as exchange_cli
 
 ROOT = Path(__file__).resolve().parents[1] / "defense"
 DISCOVERY_AT = "2026-12-25T12:00:30Z"
@@ -228,3 +232,39 @@ class IncidentTriageTests(unittest.TestCase):
                                            "--current", str(current)]), 0)
         self.assertEqual(json.loads(output.getvalue())["after"], initial)
         self.assertEqual(self.cases.inspect(self.case_id), case)
+
+    def test_mdr_provider_cli_separates_internal_binding_from_package(self):
+        root = self.cases.path.parent
+        case = self.cases.inspect(self.case_id)
+        key = Ed25519PrivateKey.generate()
+        records = {
+            "correlation-policy": self.policy, "alerts": self.alerts,
+            "provider-policy": {"record_type": "mdr_exchange_policy", "contract_version": "1.0",
+                                "mode": "offline_fixture", "tenant_id": self.tenant, "policy_id": "fixture",
+                                "max_package_seconds": 120,
+                                "providers": [{"provider_id": "fixture-provider", "key_id": "fixture",
+                                               "public_key": b64encode(key.public_key().public_bytes_raw()).decode("ascii")}]},
+            "handoff-request": {"tenant_id": self.tenant, "case_id": self.case_id, "case_anchor": case["anchor"],
+                                "provider_id": "fixture-provider", "handoff_id": "handoff-" + "1" * 32,
+                                "issued_at": AT, "expires_at": "2026-12-25T12:07:00Z"},
+        }
+        opts = {"database": self.cases.path, "tenant": self.tenant, "case": self.case_id,
+                "bundle": ROOT / "discovery_examples/current.json", "profile": ROOT / "discovery_examples/profile.json",
+                "discovery-at": DISCOVERY_AT, "at": AT, "exchange-at": AT,
+                "identity-policy": ROOT / "application_examples/policy.json",
+                "identity-claims": ROOT / "application_examples/claims.json",
+                "context-policy": ROOT / "context_examples/policy.json",
+                "context-claims": ROOT / "context_examples/claims.json"}
+        for name, value in records.items():
+            path = root / f"{name}.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            opts[name] = path
+        args = [arg for key, val in opts.items() for arg in ("--" + key, str(val))]
+        with redirect_stdout(StringIO()) as complete:
+            self.assertEqual(exchange_cli(["prepare", *args]), 0)
+        with redirect_stdout(StringIO()) as outward:
+            self.assertEqual(exchange_cli(["provider-package", *args]), 0)
+        result = json.loads(complete.getvalue())
+        self.assertEqual(result["provider_package"], json.loads(outward.getvalue()))
+        self.assertEqual(result["internal_binding"]["case_id"], self.case_id)
+        self.assertNotIn(self.case_id, outward.getvalue())
