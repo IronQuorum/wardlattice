@@ -15,3 +15,23 @@ Run the reviewer from the repository root.
 ```bash
 python scripts/review_release_lineage.py --policy policy.json --evidence release.json --at 2026-12-25T12:00:30Z
 ```
+
+## Compare application security evidence
+
+Run the local GitHub-to-Argo CD-to-Kubernetes example from the repository root.
+
+```bash
+python scripts/run_synthetic_release_review.py
+```
+
+The example reads existing synthetic application, change and telemetry contracts. It shows an attributable artifact change alongside a workload audit telemetry gap, a conflicting runtime digest, and a separate rollback rollout. Its signing keys are public fixture inputs.
+
+To compare retained W06 reports, process two cycles with the [existing orchestration command](security-orchestration.md). Supply their IDs, the same trusted orchestration configuration, the exact release policy and one signed evidence bundle per window.
+
+```bash
+python scripts/review_release_impact.py --config config.json --database orchestration.db \
+  --policy policy.json --before-cycle before --after-cycle after \
+  --before-evidence before.json --after-evidence after.json
+```
+
+The comparator opens the ledger read-only. It checks reported workload membership and environment in both windows and binds the two report digests, study times and verified lineage to the dossier. Its telemetry, detection, threat and exposure deltas refer to the exact workload and scenarios that touch it. Change feed entries for the application provide context. Exposure observations retain their prior evidence level. A disappearing observation requires review, and a comparison establishes neither causation nor closure.

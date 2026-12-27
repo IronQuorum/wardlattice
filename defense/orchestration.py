@@ -1,6 +1,7 @@
 """Unified, bounded, read-only application security review cycles."""
 from copy import deepcopy
 import json
+from pathlib import Path
 import re
 import sqlite3
 
@@ -99,12 +100,20 @@ class OrchestrationStore:
     Reuse collection runtime inbox reading/polling; independent administrative
     protection of the database and trusted inputs remains mandatory.
     """
-    def __init__(self, path, config, catalog):
+    def __init__(self, path, config, catalog, *, read_only=False):
         self.config, self.catalog = deepcopy(config), deepcopy(catalog)
         self.tenant = _config(self.config, self.catalog)
         self.config_digest = digest(self.config)
-        self.db = sqlite3.connect(path, timeout=5, isolation_level=None)
+        self.read_only = read_only
+        if read_only:
+            self.db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True, timeout=5, isolation_level=None)
+        else:
+            self.db = sqlite3.connect(path, timeout=5, isolation_level=None)
         try:
+            if read_only:
+                self.db.execute("PRAGMA trusted_schema=OFF")
+                self._check_config()
+                return
             self.db.execute("BEGIN IMMEDIATE")
             self.db.execute("CREATE TABLE IF NOT EXISTS orchestration_meta(id INTEGER PRIMARY KEY CHECK(id=1), tenant TEXT NOT NULL, config_digest TEXT NOT NULL)")
             self.db.execute("""CREATE TABLE IF NOT EXISTS orchestration_cycles(
@@ -113,13 +122,16 @@ class OrchestrationStore:
             self.db.execute("""CREATE TABLE IF NOT EXISTS orchestration_changes(
                 change_id TEXT PRIMARY KEY, cycle_id TEXT NOT NULL, record_digest TEXT NOT NULL)""")
             self.db.execute("INSERT OR IGNORE INTO orchestration_meta VALUES(1,?,?)", (self.tenant, self.config_digest))
-            require(self.db.execute("SELECT tenant,config_digest FROM orchestration_meta WHERE id=1").fetchone()
-                    == (self.tenant, self.config_digest), "orchestration_store_config_mismatch")
+            self._check_config()
             self.db.commit()
         except Exception:
             self.db.rollback()
             self.db.close()
             raise
+
+    def _check_config(self):
+        require(self.db.execute("SELECT tenant,config_digest FROM orchestration_meta WHERE id=1").fetchone()
+                == (self.tenant, self.config_digest), "orchestration_store_config_mismatch")
 
     def __enter__(self):
         return self
@@ -147,6 +159,7 @@ class OrchestrationStore:
         return report
 
     def process(self, cycle, now):
+        require(not self.read_only, "orchestration_store_read_only")
         _envelope(self.config, cycle)
         cid, at = cycle["cycle_id"], cycle["evaluated_at"]
         clock, observed = timestamp(now), timestamp(at)
