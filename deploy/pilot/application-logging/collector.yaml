@@ -1,0 +1,46 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        tls:
+          cert_file: /etc/collector/tls/tls.crt
+          key_file: /etc/collector/tls/tls.key
+          client_ca_file: /etc/collector/tls/client-ca.crt
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 128
+  transform/application_logs:
+    error_mode: propagate
+    log_statements:
+      - 'keep_keys(resource.attributes, ["service.name", "service.version", "deployment.environment.name"])'
+      - 'keep_keys(scope.attributes, [])'
+      - 'set(scope.name, "application-logging")'
+      - 'set(scope.version, "")'
+      - 'set(log.body, "")'
+      - 'keep_keys(log.attributes, [])'
+  batch:
+    send_batch_size: 256
+    send_batch_max_size: 512
+    timeout: 2s
+exporters:
+  otlphttp/elastic:
+    endpoint: ${env:ELASTIC_OTLP_ENDPOINT}
+    headers:
+      Authorization: "ApiKey ${env:ELASTIC_OTLP_API_KEY}"
+    tls:
+      insecure: false
+    timeout: 5s
+    sending_queue:
+      enabled: true
+      queue_size: 128
+    retry_on_failure:
+      enabled: true
+      max_elapsed_time: 30s
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/application_logs, batch]
+      exporters: [otlphttp/elastic]
