@@ -179,7 +179,7 @@ class EventTimeTests(unittest.TestCase):
             self.assertNotIn("RAW_SECRET_ARGUMENT", repr(s._pending))
             with self.assertRaisesRegex(ValueError, "capacity"):
                 s.ingest(SCOPE, evaluation[1])
-            with patch("scripts.behavioral_stream.replay", side_effect=ValueError("test_failure")):
+            with patch("scripts.behavioral_stream.validate_findings", side_effect=ValueError("test_failure")):
                 with self.assertRaisesRegex(ValueError, "test_failure"):
                     s.advance(SCOPE, END)
             self.assertEqual(s.pending_count, 1)

@@ -3,9 +3,9 @@ from copy import deepcopy
 import datetime as dt
 import hashlib
 
-from scripts.behavioral_baseline_store import _digest, _json, _scope, _tag_ids, verify, replay
+from scripts.behavioral_baseline_store import _digest, _json, _scope, _tag_ids, verify
 from scripts.behavioral_engine import (_event_bounds, BASELINE_REGISTRY, MAX_EVENTS, MAX_DATA_BYTES,
-                                       require, run, timestamp, field, validate_detector)
+                                       require, run, timestamp, field, validate_detector, validate_findings)
 from scripts.run_behavioral_detection import normalize_event, window_start
 from scripts.behavioral_algorithms import CATEGORICAL_KINDS
 
@@ -58,6 +58,8 @@ class EventTimeSession:
                     "stateless_stream_has_no_baseline")
         self._detector, self._artifact, self._scope = deepcopy(detector), deepcopy(artifact), deepcopy(scope)
         self._kind, self._key = kind, key
+        self._training_end = _time(artifact["training_end"]) if artifact is not None else None
+        self._training_tags = frozenset(artifact["training_event_tags"]) if artifact is not None else frozenset()
         self._watermark = _time(initial_watermark)
         self._max_future = dt.timedelta(seconds=max_future_seconds)
         self._pending = {}
@@ -101,9 +103,9 @@ class EventTimeSession:
         require(t >= self._watermark, "stream_late_event")
         require(t - self._watermark <= self._max_future, "stream_future_event")
         if self._artifact is not None:
-            require(t > _time(self._artifact["training_end"]), "stream_training_overlap")
+            require(t > self._training_end, "stream_training_overlap")
             tags = _tag_ids(self._key, self._scope, self._artifact["detector_digest"], [eid])
-            require(tags[0] not in self._artifact["training_event_tags"], "stream_training_event_overlap")
+            require(tags[0] not in self._training_tags, "stream_training_event_overlap")
         require(len(self._receipts) < MAX_SESSION_EVENTS and self._bytes + len(payload) <= MAX_SESSION_BYTES,
                 "stream_session_capacity")
         projected = _project(event, self._kind, self._required, t, eid)
@@ -140,11 +142,20 @@ class EventTimeSession:
                 start = window_start(t, self._width)
                 if start + dt.timedelta(minutes=self._width) <= new:
                     windows.setdefault(start, []).append((t, eid, event))
-            for start in sorted(windows):
-                ordered = sorted(windows[start], key=lambda item: (item[0], item[1]))
-                findings.extend(replay(self._detector, self._artifact,
-                                       [e for _, _, e in ordered], self._scope, self._key))
-                remove.extend(eid for _, eid, _ in ordered)
+            if windows:
+                # Ingest already validates each projected record and enforces
+                # training separation. Verify the frozen snapshot and compile
+                # finding validators once for this watermark advancement.
+                verify(self._artifact, self._scope, self._key)
+                require(self._artifact["detector_digest"] == _digest(self._detector)
+                        and self._artifact["algorithm_kind"] == self._kind,
+                        "baseline_detector_binding_mismatch")
+                _, score, _, _ = BASELINE_REGISTRY[self._kind]
+                for start in sorted(windows):
+                    ordered = sorted(windows[start], key=lambda item: (item[0], item[1]))
+                    findings.extend(score(self._detector, self._artifact["rows"], [e for _, _, e in ordered]))
+                    remove.extend(eid for _, eid, _ in ordered)
+                validate_findings(self._detector, self._kind, findings)
         # Do not mutate state if validation/evaluation fails.
         for eid in remove:
             del self._pending[eid]

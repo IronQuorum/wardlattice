@@ -280,13 +280,17 @@ def run(detector, training, evaluation, allowed_kinds=None):
 
 
 def validate_findings(detector, kind, findings):
-    finding_schema = REGISTRY[kind][3]
     require(len(findings) <= MAX_FINDINGS, "behavioral_finding_limit")
-    schema = _schema(finding_schema)
-    common = _schema("cross-domain-finding.schema.json")
+    schema_names = dict.fromkeys((REGISTRY[kind][3], "cross-domain-finding.schema.json"))
+    validators = []
+    for name in schema_names:
+        schema = _schema(name)
+        validator_class = jsonschema.validators.validator_for(schema)
+        validator_class.check_schema(schema)
+        validators.append(validator_class(schema, format_checker=jsonschema.FormatChecker()))
     for item in findings:
-        jsonschema.validate(item, schema, format_checker=jsonschema.FormatChecker())
-        jsonschema.validate(item, common, format_checker=jsonschema.FormatChecker())
+        for validator in validators:
+            validator.validate(item)
         require(item["detector_id"] == detector["id"], "finding_detector_mismatch")
     return findings
 
