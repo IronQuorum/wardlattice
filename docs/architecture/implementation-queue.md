@@ -39,7 +39,7 @@ W07 unifies the five existing behavioral algorithms under one [registered YAML r
 
 ## Agentic MDR
 
-- [ ] W16 — Incident lifecycle and case management
+- [x] W16 — Incident lifecycle and case management (local tenant-scoped case lifecycle and audit journal)
 - [ ] W17 — Human and agent participant registry
 - [ ] W18 — Agent identity and capability contracts
 - [ ] W19 — Alert correlation and incident creation
@@ -54,6 +54,8 @@ W07 unifies the five existing behavioral algorithms under one [registered YAML r
 - [ ] W28 — SOC dashboards and SLA metrics
 - [ ] W29 — Incident simulation and response validation
 - [ ] W30 — Post-incident learning and threat-model updates
+
+W16 adds [local incident case management](../../defense/incident-cases.md) with scoped case creation, revision-checked transitions, evidence references, pagination, and an externally checkable audit chain. Participant authentication and automated case creation remain separate milestones.
 
 ## Open SOC and MDR ecosystem
 
