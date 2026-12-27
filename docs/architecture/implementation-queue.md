@@ -69,7 +69,7 @@ W16 adds [local incident case management](../../defense/incident-cases.md) with 
 - [x] W38 — Independent MDR provider assurance
 - [x] W39 — Incident and provider portability ([minimized local export and readback](../../defense/soc-incident-portability.md))
 - [x] W40 — SOC economics and FinOps ([offline metering and budget estimates](../../defense/soc-finops.md))
-- [ ] W41 — Continuous SOC evaluation and historical replay
+- [x] W41 — Continuous SOC evaluation and historical replay ([read-only historical checkpoints](../../defense/soc-historical-replay.md))
 - [ ] W42 — Enterprise deployment, resilience and disaster recovery
 
 ## Continuous adversarial validation
