@@ -41,54 +41,38 @@ The following diagram describes the **target architecture**, including implement
 
 Every observed enterprise change should trigger a review of its security implications. Missing or conflicting evidence remains explicit; the reasoning layer cannot authorize its own actions. Feedback is review-gated, not automatic policy or baseline promotion.
 
-## Agentic MDR (target architecture)
+## Agentic MDR
 
-Shared incident cases connect alerts to assets, living threat hypotheses, evidence, investigation tasks, human decisions and response outcomes. Enterprises may bring their own agents, models, SIEMs and MDR providers through planned portable APIs and adapters. Autonomy ranges from observation and recommendation to independently approved execution and bounded pre-authorized actions. Human takeover, tenant isolation, least privilege, independent approval, emergency stop and verification are mandatory design requirements. No agent may grant itself permissions. External MDR access must be scoped, revocable and audited.
+The local incident workflow links scoped alerts to assets, threat hypotheses, evidence, investigation, human decisions and review outcomes. Tenant-scoped cases record journal revisions, evidence anchors, ownership and handoffs. Scoped capability grants, independent approval, and local simulation and rollback support controlled defensive reviews. See the [incident lifecycle](defense/incident-cases.md), [case evidence graph](defense/incident-evidence-graph.md) and [autonomy policy](defense/incident-autonomy.md).
 
-## Open SOC ecosystem (planned)
+## Open SOC ecosystem
 
-Support bring-your-own agents and LLMs, portable APIs, MCP and A2A interoperability, isolated execution and independently enforced workload identity. Support federated detection content, portable incident evidence, shared responsibility policies, provider assurance, SOC economics and continuous evaluation. Wardlattice integrates existing SIEM, EDR, cloud, identity and network platforms rather than replacing their data planes. External providers and live agents remain disabled until tenant isolation, authorization, execution security and independent approval gates are validated.
+The repository implements offline references for model selection, API/MCP/A2A request review, signed isolation evidence, MDR evidence exchange and provider assurance, portable incident evidence, detection content provenance and SOC evaluation. Operational integration requires environment-specific identity, execution, transport, audit and provider authorization. See the [model routing](defense/soc-model-routing.md), [agent interoperability](defense/soc-agent-interop.md) and [provider exchange](defense/mdr-provider-exchange.md) contracts.
 
-## Continuous adversarial validation (planned)
+## Defensive validation
 
-Extend existing vulnerability intelligence and asset correlation with independently acquired exploitability evidence and runtime applicability. Threat-model-driven red-team agents coordinate approved isolated simulations; purple-team workflows correlate simulation evidence with telemetry, detection and control coverage. Independent verification and reviewed learning feed results back into the living threat model. Existing CVE/KEV/EPSS/SBOM/VEX, graph, approval, execution, verification and learning contracts are reused rather than duplicated. AI red teaming is part of the existing agent security assurance milestone. Default to synthetic fixtures and isolated authorized labs; no autonomous production exploitation or self-expanded scope. These are planned capabilities, not claims of live testing or verified exploitability.
+Vulnerability intelligence combines scoped feed receipts and exposure correlation with independent runtime observations. The defensive fixture workflow checks authorization, isolation evidence and prerequisites, correlates synthetic telemetry and detection results, and records independently reviewed remediation retests. It can export evidence in SARIF. See [runtime exposure evidence](defense/runtime-exposure.md), [defensive fixture validation](defense/soc-fixture-lab.md) and [remediation retesting](defense/soc-remediation-retest.md).
 
 ## What is implemented today
 
-The repository contains executable reference implementations and experimental components, not a production-validated autonomous defense service.
-
 | Capability | Implemented scope |
 | --- | --- |
-| Detection engineering | Sigma catalog, OCSF-oriented adapters, Elastic and Splunk backend references, synthetic replay and conformance checks |
-| Behavioral analytics | Linux command frequency, Windows process lineage, identity sequences, cloud API and AI-agent behavior references |
-| Continuous discovery | Scoped EC2, Kubernetes and GitHub metadata collectors; bounded local collection runtime |
-| Change intelligence | Signed GitHub webhook intake and reconciliation, Argo CD deployment changes, Terraform plan and drift intake |
-| AWS environment signals | Independently selectable ACK and direct AWS collectors for VPCs and general-purpose S3 buckets, with scoped comparison |
-| Enterprise knowledge graph | Temporal asset sightings, directed relationships, environmental context and trust-boundary claims |
-| Living threat models | Deterministic STRIDE-style hypotheses, scoped control and telemetry requirements, explicit detection mappings |
-| Security assurance | Asset-specific telemetry profiles, receipt-based assurance, catalog coverage and vulnerability exposure correlation |
-| Continuous risk review | Evidence-based temporal comparisons and bounded reported flow/dependency review paths |
-| Governed response | Signed approval gateway, local execution and repair intents, independent local outcome verification and compensating withdrawal |
-| Governed learning | Offline baseline evaluation, drift review, adjudicated feedback and manual replay nominations |
+| Detection engineering | Governed Sigma catalog, OCSF-oriented adapters, Elastic and Splunk projections, synthetic replay and pinned backend compilation |
+| Behavioral analytics | Stateful YAML detectors, immutable candidate baselines, bounded event-time processing, cross-domain profiles and governed promotion |
+| Asset discovery and change intelligence | Scoped AWS, Kubernetes and GitHub metadata collectors, signed GitHub events, Argo CD deployment changes and Terraform plan and drift intake |
+| AWS environment signals | ACK and direct AWS read-only collection for scoped network, S3, ELBv2, RDS, Lambda and IAM resources and reported relationships |
+| Application and threat context | Attributed application membership, temporal asset graph, trust boundaries, STRIDE-style threat hypotheses and change-triggered review |
+| Security assurance and risk | Asset-specific telemetry expectations, receipt-level quality and freshness, explicit detection mappings, exposure correlation and bounded risk review |
+| Governed response and learning | Independent signed approval, staged local intents, independent readback, compensating withdrawal and reviewed learning candidates |
+| Incident operations | Scoped alert correlation, case journal, evidence graph, triage, hunting, local playbook simulation, human takeover and metrics |
+| Open SOC references | Model routes, offline agent and MDR contracts, signed content and assurance, portable evidence, cost estimates and recovery rehearsal |
+| Defensive validation | Trusted intelligence receipts, observed runtime exposure evidence, approved synthetic fixtures, SARIF projection and independent local retests |
 
-The latest AWS environment change ([PR #53](https://github.com/garysahib/wardlattice/pull/53)) reports 489 passing local tests using synthetic provider clients. This is historical test evidence, not a fresh test run or proof of live integration, production coverage or remediation efficacy.
+## Delivery status
 
-## Next implementation milestones
+All **49 reference milestones (W01–W49)** are merged on `main`. The [implementation queue](docs/architecture/implementation-queue.md) records the implemented scope and evidence for each milestone.
 
-The following roadmap is proposed, not delivered:
-
-1. Expand AWS resource discovery beyond the initial VPC and S3 scope.
-2. Correlate source repositories, deployment declarations and runtime assets into application identities.
-3. Expand enterprise context enrichment and cross-source reconciliation.
-4. Connect observed changes to incremental threat-model reassessment.
-5. Strengthen application-level control, telemetry and detection gap intelligence.
-6. Integrate these capabilities into a unified continuous security orchestration workflow.
-
-The subsequent behavioral analytics and agentic MDR workstreams are tracked in the [ordered implementation queue](docs/architecture/implementation-queue.md). All 49 milestones are proposed; no engineering PRs are implied by their roadmap IDs.
-
-Production readiness additionally requires real provider and SIEM validation, independent identity and approval service integration, operational isolation, independently controlled audit, and validated production actuators. Missing or stale evidence must never be interpreted as safety.
-
-See the [autonomous defense vision and roadmap](docs/architecture/autonomous-defense-roadmap.md).
+Production readiness requires environment-specific evidence for source and SIEM behavior, independent identity and approval services, workload isolation, protected audit, provider onboarding and service recovery. See the [architecture roadmap](docs/architecture/autonomous-defense-roadmap.md) for the broader direction and readiness gates.
 
 Formerly known as Detection-rules; existing detection IDs, paths, schemas, evidence contracts, and Apache 2.0 license are retained.
 

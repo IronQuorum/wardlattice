@@ -1,6 +1,6 @@
 # Wardlattice: autonomous defense vision and roadmap
 
-**Status: detection foundation, experimental simulation-only defense contracts, contextual exposure risk, offline intelligence correlation, an executable synthetic response lab and an offline asset discovery graph; later stages are design direction, not production readiness claims.**
+**Status: W01–W49 reference implementations are merged. Evidence includes synthetic replay, bounded local runtime, and independently scoped contract and receipt verification. Production readiness requires environment-specific qualification.**
 
 Wardlattice aims to be an open autonomous defense platform capable of continuous, evidence-driven improvement, detection, and proportionate remediation across diverse enterprise environments. It is not intended to replace an organization's SIEM, EDR, identity provider, network controls, or change-management systems; it should integrate with them through explicit, independently governed contracts.
 
@@ -44,7 +44,21 @@ Enterprises continuously create applications, services, cloud infrastructure, id
 
 Actual policies and risk thresholds are adopted and validated by each organization. These examples are not universal approvals, implementation claims, or instructions to modify real systems.
 
-## Delivery roadmap
+## Delivered reference workstreams
+
+| Workstream | Reference scope |
+| --- | --- |
+| W01–W06 | AWS and ACK inventory, attributed application identity, application context, scoped change-triggered threat review, assurance rollups and transactional local orchestration |
+| W07–W15 | Stateful behavior, immutable baselines, bounded streaming, reusable algorithms, cross-domain detectors, SIEM projections, scoped threat linkage and synthetic performance measurement |
+| W16–W30 | Tenant cases and participants, alert correlation and evidence, case review and handoff, independent authorization, offline MDR exchange, metrics and signed learning candidates |
+| W31–W42 | SOC ownership, model routing and protocol fixtures, signed isolation and assurance, content federation, provider controls, portable incident evidence, cost, historical replay and local recovery |
+| W43–W49 | Collector receipts and KEV metadata, scoped runtime observations, approved defensive fixtures, portable validation evidence, evidence coordination and independent local remediation retest |
+
+See the [completed implementation queue](implementation-queue.md) for per-milestone scope and verification.
+
+## Delivery and operational readiness
+
+The following stages describe the foundational components and evidence needed for operational use.
 
 | Stage | Intended deliverable | Evidence required to progress |
 |---|---|---|
@@ -76,12 +90,12 @@ Actual policies and risk thresholds are adopted and validated by each organizati
 | 6l. GitHub repository inventory (experimental) | Metadata-only GitHub App connector, explicitly bound organization/installation, stable source-repository identity, graph metadata and temporal review | Mocked pagination, ownership, token scope, rename, missing evidence and signal tests; real org conformance and code/commit inspection remain future work. |
 | 6m. GitHub change monitoring | Signed webhook intake, persistent review feed and scheduled repository and delivery reconciliation | Synthetic replay, ownership and gap tests. Live GitHub deployment remains unverified. |
 | 6n. Deployment and infrastructure changes | Namespaced Argo CD Application polling and Terraform plan and drift review | Synthetic tests cover pagination, state changes, sensitive values and replay. No live pilot. |
-| 6o. AWS environment monitoring | Read-only ACK and direct VPC and S3 collection, graph projection and control comparisons | Mocked owner, region, pagination, policy, denied-read and drift tests. Pilot validation remains open. |
+| 6o. AWS environment monitoring | Scoped read-only ACK and direct AWS network, storage, load balancer, database, Lambda and IAM collection, graph projection and control comparisons | Mocked owner, region, pagination, policy, denied-read and drift tests. A pilot requires SDK and controller compatibility, least-privilege configuration and operational evidence. |
 | 6p. Operational autonomy | Adopter-specific risk policies, approval workflow, limited pilots and health monitoring | Verified runtime outcomes, bounded impact, rollback rehearsals, operational owner sign-off and held-out evaluation. |
 
 The current change feed covers GitHub events, Argo CD Applications, Terraform plan and drift evidence, and selected ACK and AWS resources. Further work includes source-code and IaC diff analysis, CI/CD build evidence, SBOM and provenance checks, artifact-to-runtime correlation, risk-based change review and a controlled enterprise pilot.
 
-The asset discovery and telemetry-assurance stages are prioritized before real operational autonomy. Stage order denotes planned work, not an entitlement to automatic deployment. Real-world autonomy must remain opt-in and independently controlled.
+Operational autonomy depends on evidence from asset discovery and telemetry assurance, independent authorization, and adopter approval for a defined environment and scope.
 
 ## Current foundation
 
