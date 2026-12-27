@@ -67,7 +67,7 @@ W16 adds [local incident case management](../../defense/incident-cases.md) with 
 - [x] W36 — Shared responsibility framework
 - [x] W37 — Detection content federation and provenance
 - [x] W38 — Independent MDR provider assurance
-- [ ] W39 — Incident and provider portability
+- [x] W39 — Incident and provider portability ([minimized local export and readback](../../defense/soc-incident-portability.md))
 - [ ] W40 — SOC economics and FinOps
 - [ ] W41 — Continuous SOC evaluation and historical replay
 - [ ] W42 — Enterprise deployment, resilience and disaster recovery
