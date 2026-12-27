@@ -109,7 +109,8 @@ def correlate(bundle, profile, discovery_at, policy, alerts, evaluated_at):
         time = timestamp(alert["observed_at"])
         require(time <= at, "future_incident_alert")
         binding = bindings.get(locator)
-        summary = {"alert_id": alert_id, "source_binding_id": locator[0], "evidence_digest": evidence}
+        summary = {"alert_id": alert_id, "source_binding_id": locator[0], "detector_id": locator[1],
+                   "signal": locator[2], "observed_at": alert["observed_at"], "evidence_digest": evidence}
         reason = None
         if binding is None:
             reason = "unconfigured_binding"

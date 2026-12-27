@@ -5,12 +5,15 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from defense.discovery import reconcile
 from defense.engine import ContractError, digest
 from defense.incident_cases import IncidentCases
 from defense.incident_correlation import materialize
 from defense.incident_triage import triage
+from defense.incident_evidence_graph import evidence_graph
+from scripts.run_incident_evidence_graph import main as evidence_cli
 from scripts.run_incident_triage import main
 
 ROOT = Path(__file__).resolve().parents[1] / "defense"
@@ -54,12 +57,12 @@ class IncidentTriageTests(unittest.TestCase):
         self.context_policy = read("context_examples/policy.json")
         self.context_claims = read("context_examples/claims.json")
 
-    def result(self, **changes):
+    def result(self, renderer=triage, **changes):
         args = dict(cases=self.cases, case_id=self.case_id, bundle=self.bundle, discovery_profile=self.profile,
                     discovery_at=DISCOVERY_AT, correlation_policy=self.policy, alerts=self.alerts,
                     identity_policy=self.identity_policy, identity_claims=self.identity_claims,
                     context_policy=self.context_policy, context_claims=self.context_claims, evaluated_at=AT)
-        return triage(**(args | changes))
+        return renderer(**(args | changes))
 
     def test_report_recomputes_inventory_and_preserves_case(self):
         state = self.cases.inspect(self.case_id)
@@ -114,3 +117,34 @@ class IncidentTriageTests(unittest.TestCase):
         with redirect_stdout(StringIO()) as output:
             self.assertEqual(main([arg for k, v in opts.items() for arg in ("--" + k, str(v))]), 0)
         self.assertEqual(json.loads(output.getvalue()), self.result())
+        with redirect_stdout(StringIO()) as evidence:
+            self.assertEqual(evidence_cli([arg for k, v in opts.items() for arg in ("--" + k, str(v))]), 0)
+        self.assertEqual(json.loads(evidence.getvalue()), self.result(renderer=evidence_graph))
+
+    def test_evidence_graph_keeps_observations_and_case_actions_distinct(self):
+        request = {"tenant_id": self.tenant, "case_id": self.case_id, "request_id": "triage-1",
+                   "actor_id": "human-reviewer", "expected_revision": 1, "status": "triaged",
+                   "at": AT, "rationale": "Review notes omitted from evidence output",
+                   "evidence": [{"kind": "investigation", "digest": "e" * 64}]}
+        self.cases.transition(request)
+        result = self.result(renderer=evidence_graph)
+        self.assertEqual(result, self.result(renderer=evidence_graph))
+        self.assertEqual(result["case_anchor"], self.cases.inspect(self.case_id)["anchor"])
+        self.assertEqual([event["kind"] for event in result["timeline"]],
+                         ["source_observation", "source_observation", "case_journal", "case_journal"])
+        self.assertEqual([event["revision"] for event in result["timeline"][-2:]], [1, 2])
+        kinds = {edge["relationship"] for edge in result["edges"]}
+        self.assertTrue({"previous_journal_event", "references_evidence", "recorded_investigation_reference",
+                         "references_correlation"} <= kinds)
+        self.assertNotIn(request["rationale"], json.dumps(result))
+        self.assertFalse(result["live_authorization"])
+
+    def test_case_anchor_change_rejects_mixed_revision_graph(self):
+        first = self.cases.inspect(self.case_id)
+        self.cases.transition({"tenant_id": self.tenant, "case_id": self.case_id, "request_id": "change",
+                               "actor_id": "human-reviewer", "expected_revision": 1, "status": "triaged",
+                               "at": AT, "rationale": "Synthetic change", "evidence": []})
+        second = self.cases.inspect(self.case_id)
+        with patch.object(self.cases, "inspect", side_effect=[first, second]):
+            with self.assertRaisesRegex(ContractError, "case_changed"):
+                self.result(renderer=evidence_graph)
