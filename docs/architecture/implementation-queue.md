@@ -1,6 +1,6 @@
 # Implementation queue
 
-All 49 reference milestones are merged on `main`. W01–W49 are roadmap IDs. Each milestone records its implementation and verification scope, including any operational evidence still required.
+The W01–W49 reference roadmap and the W50–W52 application release workstream are merged on `main`. Each milestone records its implementation and verification scope, including any operational evidence still required.
 
 ## Discovery and context
 
@@ -95,9 +95,15 @@ W31–W49 deliver reference implementations and focused fixture validation. Live
 - W49 extends [outcome verification](../../defense/outcome-verification.md), W14 and W30; no separate learning or remediation engine. Retest evidence cannot automatically promote baselines or close incidents.
 - Before opening each engineering PR, inspect merged code, schemas and tests, identify reuse and update the existing milestone if overlap is found. This is a documentation-level overlap review, not a full code audit.
 
+## Application release lineage and security impact
+
+- [x] W50 — Verify signed source, build, deployment and runtime evidence for an exact workload and rollout ([release lineage](../../defense/release-lineage.md)).
+- [x] W51 — Compare scoped telemetry, detection, threat and exposure observations across committed release windows ([release impact](../../defense/release-lineage.md#compare-application-security-evidence)).
+- [x] W52 — Record the reviewed dossier and accountable case lead under independently signed case approval ([case attachment walkthrough](../../defense/release-lineage.md#walk-through-a-reviewed-case-attachment)).
+
 ## Dependency and acceptance gates
 
-W01–W49 are stable backlog IDs, not assigned PR numbers. Implement tenant isolation (W27), scoped identity (W18), independent approvals (W25) and execution isolation (W34) before enabling external provider access (W26) or live agent actions. Earlier milestones may use synthetic local fixtures only. W17 supports humans and third-party agents; W21 requires evidence provenance and chain of custody; W23 requires versioned dry-run and rollback; W24 requires takeover and shift handover; W28 includes MTTD, MTTR and investigation quality; W29 includes adversarial simulations. Each milestone requires regression tests, explicit limitations and review before merge.
+W01–W52 are stable backlog IDs, not assigned PR numbers. Implement tenant isolation (W27), scoped identity (W18), independent approvals (W25) and execution isolation (W34) before enabling external provider access (W26) or live agent actions. Earlier milestones may use synthetic local fixtures only. W17 supports humans and third-party agents; W21 requires evidence provenance and chain of custody; W23 requires versioned dry-run and rollback; W24 requires takeover and shift handover; W28 includes MTTD, MTTR and investigation quality; W29 includes adversarial simulations. Each milestone requires regression tests, explicit limitations and review before merge.
 
 ## MDR security requirements
 

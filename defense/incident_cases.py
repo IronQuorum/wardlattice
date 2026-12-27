@@ -19,6 +19,7 @@ MAX_EVENT_BYTES = 48 * 1024
 MAX_EVIDENCE = 1024
 SEVERITIES = {"low", "medium", "high", "critical"}
 EVIDENCE_KINDS = {"alert", "behavioral_finding", "investigation", "disposition"}
+RELEASE_IMPACT_KIND = "release_impact"
 TRANSITIONS = {
     "open": {"triaged"},
     "triaged": {"investigating"},
@@ -33,12 +34,12 @@ def _text(value, maximum):
             and value.strip() == value and value.isprintable(), "invalid_case_text")
 
 
-def _evidence(refs):
+def _evidence(refs, allowed):
     sequence(refs, 64, "case_evidence_per_event_limit")
     keys = set()
     for ref in refs:
         exact(ref, "kind digest", "invalid_case_evidence_ref")
-        require(isinstance(ref["kind"], str) and ref["kind"] in EVIDENCE_KINDS
+        require(isinstance(ref["kind"], str) and ref["kind"] in allowed
                 and isinstance(ref["digest"], str) and re.fullmatch(r"[0-9a-f]{64}", ref["digest"]),
                 "invalid_case_evidence_ref")
         key = (ref["kind"], ref["digest"])
@@ -53,6 +54,8 @@ def _apply(state, kind, request, tenant):
         "create": " severity summary",
         "transition": " expected_revision status rationale",
         "handoff": " expected_revision mode sender_id recipient_id verification_digest",
+        RELEASE_IMPACT_KIND: " expected_revision expected_anchor application_id workload_id environment "
+                             "owner_id plan_digest authorization_digest",
     }.get(kind)
     require(fields is not None, "invalid_case_event_kind")
     exact(request, common + fields, "invalid_case_request")
@@ -60,7 +63,8 @@ def _apply(state, kind, request, tenant):
     for field in ("case_id", "request_id", "actor_id"):
         identifier(request[field])
     when = timestamp(request["at"])
-    supplied = _evidence(request["evidence"])
+    allowed = {RELEASE_IMPACT_KIND} if kind == RELEASE_IMPACT_KIND else EVIDENCE_KINDS
+    supplied = _evidence(request["evidence"], allowed)
     if kind == "create":
         require(state is None, "incident_case_already_exists")
         _text(request["summary"], 256)
@@ -95,15 +99,26 @@ def _apply(state, kind, request, tenant):
         else:
             require(False, "invalid_case_handoff_mode")
         return {**state, "assignment": assignment, "updated_at": request["at"], "revision": state["revision"] + 1}
-    status = request["status"]
-    require(isinstance(status, str) and status in TRANSITIONS[state["status"]], "invalid_case_transition")
-    _text(request["rationale"], 512)
+    if kind == RELEASE_IMPACT_KIND:
+        for field in ("application_id", "workload_id", "environment", "owner_id"):
+            identifier(request[field])
+        require(all(isinstance(request[field], str) and re.fullmatch(r"[0-9a-f]{64}", request[field])
+                    for field in ("expected_anchor", "plan_digest", "authorization_digest")),
+                "invalid_release_impact_case_binding")
+        require(state["status"] in ("open", "triaged", "investigating")
+                and state.get("assignment", {}).get("lead_id") == request["owner_id"] == request["actor_id"]
+                and len(supplied) == 1, "release_impact_case_scope_mismatch")
+    else:
+        status = request["status"]
+        require(isinstance(status, str) and status in TRANSITIONS[state["status"]], "invalid_case_transition")
+        _text(request["rationale"], 512)
     existing = {(ref["kind"], ref["digest"]) for ref in state["evidence"]}
     require(not existing & supplied and len(existing | supplied) <= MAX_EVIDENCE,
             "case_evidence_duplicate_or_limit")
-    if status == "resolved":
+    if kind == "transition" and status == "resolved":
         require(any(kind == "disposition" for kind, _ in supplied), "case_resolution_requires_disposition")
-    return {**state, "status": status, "updated_at": request["at"], "revision": state["revision"] + 1,
+    return {**state, "status": request.get("status", state["status"]),
+            "updated_at": request["at"], "revision": state["revision"] + 1,
             "evidence": state["evidence"] + deepcopy(request["evidence"])}
 
 
@@ -165,6 +180,8 @@ class IncidentCases:
             require(digest(event) == event_digest and event["previous_digest"] == anchor
                     and event["request"]["case_id"] == case_id
                     and event["request"]["request_id"] == request_id, "case_journal_invalid")
+            if event["kind"] == RELEASE_IMPACT_KIND:
+                require(event["request"].get("expected_anchor") == anchor, "release_impact_case_anchor_mismatch")
             state = _apply(state, event["kind"], event["request"], self.tenant_id)
             require(state["revision"] == revision, "case_journal_invalid")
             history.append({**event, "event_digest": event_digest})
@@ -206,6 +223,8 @@ class IncidentCases:
                 require(recorded["kind"] == kind and digest(recorded["request"]) == digest(request), "case_request_id_conflict")
                 return original
             current = self._read(conn, case_id)
+            if kind == RELEASE_IMPACT_KIND:
+                require(request.get("expected_anchor") == current["anchor"], "release_impact_case_anchor_mismatch")
             state = _apply(current["state"], kind, request, self.tenant_id)
             revision = state["revision"]
             require(revision <= MAX_CASE_EVENTS, "case_journal_event_limit")

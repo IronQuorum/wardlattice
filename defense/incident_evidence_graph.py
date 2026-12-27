@@ -1,6 +1,7 @@
 """Read-only incident evidence graph with scoped provenance and event ordering."""
 from defense.discovery import require
 from defense.engine import digest, timestamp
+from defense.incident_cases import RELEASE_IMPACT_KIND
 from defense.incident_triage import triage
 
 MAX_NODES = 8192
@@ -68,6 +69,13 @@ def _graph(case, brief):
         for ref in request["evidence"]:
             if ref["kind"] == "alert" and ref["digest"] == brief["correlation_id"]:
                 edge(audit, "references_correlation", correlation)
+            elif event["kind"] == RELEASE_IMPACT_KIND:
+                release = node("release_impact_report", [tenant, ref["digest"]],
+                               {"digest": ref["digest"], "owner_id": request["owner_id"],
+                                "application_id": request["application_id"], "workload_id": request["workload_id"],
+                                "environment": request["environment"], "causation_established": False})
+                edge(audit, "recorded_release_impact_reference", release)
+                edge(release, "reviewed_for_workload", asset)
             else:
                 evidence = node("evidence", ref["digest"], {"digest": ref["digest"]})
                 edge(audit, "recorded_" + ref["kind"] + "_reference", evidence)
