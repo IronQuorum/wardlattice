@@ -68,9 +68,15 @@ Vulnerability intelligence combines scoped feed receipts and exposure correlatio
 | Open SOC references | Model routes, offline agent and MDR contracts, signed content and assurance, portable evidence, cost estimates and recovery rehearsal |
 | Defensive validation | Trusted intelligence receipts, observed runtime exposure evidence, approved synthetic fixtures, SARIF projection and independent local retests |
 
+## Application release security review
+
+The release review connects a GitHub source revision and build digest to an Argo CD deployment and a Kubernetes runtime observation. It compares two recorded application security cycles and shows changes in telemetry, detection mappings, threat hypotheses and scoped exposure evidence. A case lead can attach the verified report with separate human approval.
+
+Run the [offline walkthrough](defense/release-lineage.md#walk-through-a-reviewed-case-attachment) for a release, coverage gap and reviewed case attachment.
+
 ## Delivery status
 
-All **49 reference milestones (W01–W49)** are merged on `main`. The [implementation queue](docs/architecture/implementation-queue.md) records the implemented scope and evidence for each milestone.
+The original **W01–W49 reference roadmap** and the **W50–W52 application release workstream** are merged on `main`. The [implementation queue](docs/architecture/implementation-queue.md) records the implemented scope and evidence for each milestone.
 
 Production readiness requires environment-specific evidence for source and SIEM behavior, independent identity and approval services, workload isolation, protected audit, provider onboarding and service recovery. See the [architecture roadmap](docs/architecture/autonomous-defense-roadmap.md) for the broader direction and readiness gates.
 
