@@ -15,8 +15,8 @@ from defense.incident_triage import triage
 from scripts.run_asset_discovery import load_bundle
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def run_review(argv, review, description):
+    parser = argparse.ArgumentParser(description=description)
     for option in ("database", "bundle", "profile", "correlation-policy", "alerts", "identity-policy",
                    "identity-claims", "context-policy", "context-claims"):
         parser.add_argument("--" + option, type=Path, required=True)
@@ -24,7 +24,7 @@ def main(argv=None):
         parser.add_argument("--" + option, required=True)
     args = parser.parse_args(argv)
     try:
-        result = triage(IncidentCases(args.database, args.tenant), args.case, load_bundle(args.bundle),
+        result = review(IncidentCases(args.database, args.tenant), args.case, load_bundle(args.bundle),
                         load_json(args.profile), args.discovery_at, load_bundle(args.correlation_policy),
                         load_bundle(args.alerts), load_json(args.identity_policy), load_bundle(args.identity_claims),
                         load_json(args.context_policy), load_bundle(args.context_claims), args.at)
@@ -34,6 +34,10 @@ def main(argv=None):
         return 1
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
+
+
+def main(argv=None):
+    return run_review(argv, triage, __doc__)
 
 
 if __name__ == "__main__":
