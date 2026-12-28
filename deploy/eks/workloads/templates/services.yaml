@@ -1,0 +1,19 @@
+{{- if or .Values.reviewer.enabled .Values.canary.enabled }}
+{{- $repository := required "reviewer or canary needs an image repository" .Values.image.repository }}
+{{- $digest := required "reviewer or canary needs an image digest" .Values.image.digest }}
+{{- if not (regexMatch "^sha256:[0-9a-f]{64}$" $digest) }}
+{{- fail "reviewer or canary needs a sha256 image digest" }}
+{{- end }}
+{{- $image := printf "%s@%s" $repository $digest | quote }}
+{{- if .Values.reviewer.enabled }}
+{{- if ne .Release.Namespace "wardlattice-review" }}
+{{- fail "the reviewer release must be installed in wardlattice-review" }}
+{{- end }}
+---
+{{ .Files.Get "assets/reviewer/review.yaml" | replace "registry.example.invalid/wardlattice-pilot:configure" $image }}
+{{- end }}
+{{- if .Values.canary.enabled }}
+---
+{{ .Files.Get "assets/canary/isolation.yaml" | replace "wardlattice-pilot:local" $image }}
+{{- end }}
+{{- end }}

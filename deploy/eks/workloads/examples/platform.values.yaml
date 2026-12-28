@@ -1,0 +1,27 @@
+image:
+  repository: registry.example.invalid/wardlattice-pilot
+  digest: ""
+collectorImage:
+  repository: registry.example.invalid/wardlattice-collectors
+  digest: ""
+
+reviewer:
+  enabled: true
+
+telemetry:
+  enabled: true
+  image:
+    repository: registry.example.invalid/opentelemetry-collector-contrib
+    digest: ""
+  configMap: wardlattice-otel-config
+  tlsSecret: wardlattice-otel-tls
+  exporterSecret: wardlattice-otel-exporter
+  clientNamespace: enrolled-staging-apps
+
+canary:
+  enabled: true
+
+workflows:
+  demo:
+    profile: demo
+    suspend: true

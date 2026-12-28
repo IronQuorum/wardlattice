@@ -12,3 +12,12 @@ workflows:
   demo:
     profile: demo
     suspend: true
+
+# Optional long-running services. Create their namespaces, policies and
+# persistent claims through the operator's environment configuration.
+reviewer:
+  enabled: false
+canary:
+  enabled: false
+telemetry:
+  enabled: false
