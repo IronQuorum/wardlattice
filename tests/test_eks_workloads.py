@@ -1,0 +1,96 @@
+"""Verify the deployable workflow catalog and rendered workload boundaries."""
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CHART = ROOT / "deploy/eks/workloads"
+PROFILES = yaml.safe_load((CHART / "profiles.yaml").read_text())
+IMAGE = {"repository": "registry.example.invalid/wardlattice", "digest": "sha256:" + "a" * 64}
+COLLECTOR_IMAGE = {"repository": "registry.example.invalid/collector", "digest": "sha256:" + "b" * 64}
+
+
+class WorkloadChartTests(unittest.TestCase):
+    def test_profiles_point_to_existing_entry_points(self):
+        for name, profile in PROFILES.items():
+            with self.subTest(profile=name):
+                self.assertTrue((ROOT / "scripts" / profile["script"]).is_file())
+
+    def render(self, values):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "values.json"
+            path.write_text(json.dumps(values))
+            return subprocess.run(
+                ["helm", "template", "pilot", str(CHART), "--values", str(path)],
+                text=True, capture_output=True, check=False,
+            )
+
+    @unittest.skipUnless(shutil.which("helm"), "Helm required to render the deployment chart")
+    def test_all_profiles_render_with_explicit_inputs(self):
+        workflows = {}
+        for index, (name, profile) in enumerate(PROFILES.items()):
+            spec = {"profile": name}
+            if not profile.get("fixture"):
+                spec["workspaceClaim"] = f"fixture-{index}"
+                if not profile.get("args"):
+                    spec["args"] = ["--help"]
+            workflows[f"test-{index}"] = spec
+        result = self.render({
+            "image": IMAGE,
+            "collectorImage": COLLECTOR_IMAGE,
+            "workflows": {"demo": None, **workflows},
+        })
+        self.assertEqual(result.returncode, 0, result.stderr)
+        docs = list(yaml.safe_load_all(result.stdout))
+        job_count = sum(doc["kind"] == "CronJob" for doc in docs)
+        self.assertEqual(job_count, len(PROFILES))
+        policies = {
+            obj["metadata"]["name"]: obj["spec"]
+            for obj in docs if obj["kind"] == "NetworkPolicy"
+        }
+        for doc in docs:
+            if doc["kind"] != "CronJob":
+                continue
+            with self.subTest(workflow=doc["metadata"]["name"]):
+                spec = doc["spec"]
+                job = spec["jobTemplate"]["spec"]
+                pod = job["template"]["spec"]
+                container = pod["containers"][0]
+                labels = job["template"]["metadata"]["labels"]
+                profile = PROFILES[workflows[labels["wardlattice.io/workflow"]]["profile"]]
+                image = COLLECTOR_IMAGE if profile.get("collector") else IMAGE
+                self.assertTrue(spec["suspend"])
+                self.assertEqual(spec["concurrencyPolicy"], "Forbid")
+                self.assertFalse(pod["automountServiceAccountToken"])
+                self.assertTrue(container["securityContext"]["readOnlyRootFilesystem"])
+                self.assertIn("scripts/" + profile["script"], container["args"])
+                self.assertEqual(container["image"], image["repository"] + "@" + image["digest"])
+                policy = policies[doc["metadata"]["name"]]
+                self.assertEqual(policy["podSelector"]["matchLabels"], labels)
+                self.assertEqual(policy["egress"], [])
+                self.assertEqual(policy["ingress"], [])
+
+    @unittest.skipUnless(shutil.which("helm"), "Helm required to render the deployment chart")
+    def test_rejects_implicit_schedules_missing_workspace_and_fixture_credentials(self):
+        examples = (
+            ({"profile": "demo", "suspend": False}, "needs a schedule"),
+            ({"profile": "file-evidence"}, "needs an operator-owned workspaceClaim"),
+            ({"profile": "demo", "credentialsSecret": "unexpected"}, "uses only bundled inputs and identity"),
+            ({"profile": "not-a-profile"}, "uses unknown profile"),
+        )
+        for workflow, expected in examples:
+            with self.subTest(workflow=workflow):
+                result = self.render({"image": IMAGE, "workflows": {"check": workflow}})
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(expected, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

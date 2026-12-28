@@ -1,0 +1,5 @@
+apiVersion: v2
+name: wardlattice-workloads
+description: Operator-controlled, scoped Wardlattice batch workloads on EKS
+type: application
+version: 0.1.0

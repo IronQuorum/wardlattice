@@ -1,0 +1,106 @@
+demo:
+  script: run_enterprise_pilot.py
+  fixture: true
+  args: ["demo"]
+provider-check:
+  script: run_enterprise_pilot.py
+  args: ["check","--config","/workspace/check.json"]
+inventory-source:
+  script: collect_live_inventory.py
+  collector: true
+aws-environment:
+  script: aws_environment.py
+  collector: true
+github-changes:
+  script: github_changes.py
+deployment-changes:
+  script: deployment_changes.py
+  collector: true
+asset-discovery:
+  script: run_asset_discovery.py
+application-identity:
+  script: run_application_identity.py
+application-context:
+  script: run_application_context.py
+application-coverage:
+  script: run_application_coverage.py
+collection-intake:
+  script: run_collection_runtime.py
+  args: ["--config","/workspace/collection.json","--inbox","/workspace/inbox","--database","/workspace/collection.db"]
+orchestration:
+  script: run_security_orchestration.py
+  args: ["--config","/workspace/orchestration.json","--inbox","/workspace/inbox","--database","/workspace/orchestration.db"]
+telemetry-assurance:
+  script: run_telemetry_assurance.py
+threat-model:
+  script: run_threat_model.py
+change-threat-review:
+  script: run_change_threat_review.py
+behavioral-detection:
+  script: run_behavioral_detection.py
+behavioral-pack:
+  script: run_behavioral_pack.py
+behavioral-stream:
+  script: run_behavioral_stream.py
+behavioral-finding-export:
+  script: export_behavioral_findings.py
+behavioral-learning-registry:
+  script: run_behavioral_learning_registry.py
+incident-correlation:
+  script: run_incident_correlation.py
+incident-triage:
+  script: run_incident_triage.py
+incident-evidence-graph:
+  script: run_incident_evidence_graph.py
+incident-hunt:
+  script: run_incident_hunt.py
+incident-handoff:
+  script: run_incident_handoff.py
+incident-dashboard:
+  script: run_incident_dashboard.py
+mdr-exchange:
+  script: run_mdr_fixture_exchange.py
+soc-assurance:
+  script: run_soc_assurance.py
+workload-isolation-review:
+  script: check_soc_workload.py
+model-routing:
+  script: route_soc_model.py
+agent-interoperability-review:
+  script: review_soc_interop.py
+post-incident-review:
+  script: run_post_incident_review.py
+risk-review:
+  script: run_enterprise_risk.py
+vulnerability-intelligence:
+  script: run_vulnerability_intelligence.py
+response-simulation:
+  script: run_defense_simulation.py
+synthetic-response-lab:
+  script: run_lab_response.py
+release-lineage:
+  script: review_release_lineage.py
+release-impact:
+  script: review_release_impact.py
+case-release-review:
+  script: review_case_release.py
+fixture-release-cases:
+  script: run_synthetic_release_review.py
+  fixture: true
+file-evidence:
+  script: run_pilot_intake.py
+  args: ["--database","/workspace/intake.db","--policy","/workspace/intake-policy.json","--release-policies","/workspace/release-policies.json","accept","--page","/workspace/page.json"]
+elastic-evidence:
+  script: run_pilot_intake.py
+  args: ["--database","/workspace/intake.db","--policy","/workspace/intake-policy.json","--release-policies","/workspace/release-policies.json","pull","--config","/workspace/pilot-config.json"]
+evidence-export:
+  script: run_pilot_intake.py
+application-review-jobs:
+  script: run_application_review_jobs.py
+structured-logs:
+  script: project_application_logs.py
+  args: ["--policy","/workspace/projection.json","--batch","/workspace/otlp.json"]
+gateway-review:
+  script: review_ai_gateway.py
+waf-review:
+  script: review_waf_evidence.py

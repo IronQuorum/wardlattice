@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "image": {
+      "$ref": "#/definitions/image"
+    },
+    "collectorImage": {
+      "$ref": "#/definitions/image"
+    },
+    "workflows": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profile"
+        ],
+        "properties": {
+          "profile": {
+            "type": "string",
+            "minLength": 1
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workspaceClaim": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credentialsSecret": {
+            "type": "string",
+            "minLength": 1
+          },
+          "serviceAccount": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mountServiceAccountToken": {
+            "type": "boolean"
+          },
+          "suspend": {
+            "type": "boolean"
+          },
+          "schedule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "deadlineSeconds": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 3600
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

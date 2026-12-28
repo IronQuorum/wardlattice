@@ -1,0 +1,177 @@
+{{- $root := . -}}
+{{- $profiles := .Files.Get "profiles.yaml" | fromYaml -}}
+{{- $ident := "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" -}}
+{{- $serviceAccount := printf "%s-batch" .Release.Name -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $serviceAccount }}
+automountServiceAccountToken: false
+{{- range $name, $spec := .Values.workflows }}
+{{- if not (regexMatch $ident $name) }}
+{{- fail (printf "invalid workflow name %s" $name) }}
+{{- end }}
+{{- $workload := printf "%s-%s" $root.Release.Name $name }}
+{{- if gt (len $workload) 52 }}
+{{- fail (printf "CronJob name exceeds 52 characters: %s" $workload) }}
+{{- end }}
+{{- $profile := index $profiles (required (printf "%s needs a profile" $name) $spec.profile) }}
+{{- if not $profile }}
+{{- fail (printf "%s uses unknown profile %s" $name $spec.profile) }}
+{{- end }}
+{{- $image := $root.Values.image }}
+{{- if $profile.collector }}
+{{- $image = $root.Values.collectorImage }}
+{{- end }}
+{{- $repository := required (printf "%s needs an image repository" $name) $image.repository }}
+{{- $digest := required (printf "%s needs an image digest" $name) $image.digest }}
+{{- if not (regexMatch "^sha256:[0-9a-f]{64}$" $digest) }}
+{{- fail (printf "%s needs a sha256 image digest" $name) }}
+{{- end }}
+{{- $arguments := default $profile.args $spec.args }}
+{{- if and (not $arguments) (ne $spec.profile "fixture-release-cases") }}
+{{- fail (printf "%s needs CLI arguments" $name) }}
+{{- end }}
+{{- $claim := $spec.workspaceClaim }}
+{{- if not $profile.fixture }}
+{{- $claim = required (printf "%s needs an operator-owned workspaceClaim" $name) $claim }}
+{{- end }}
+{{- if and $profile.fixture (or $spec.args $spec.credentialsSecret $spec.serviceAccount $spec.mountServiceAccountToken $claim) }}
+{{- fail (printf "%s fixture profile uses only bundled inputs and identity" $name) }}
+{{- end }}
+{{- if and $spec.mountServiceAccountToken (not $spec.serviceAccount) }}
+{{- fail (printf "%s needs an explicit scoped serviceAccount to mount a token" $name) }}
+{{- end }}
+{{- $suspend := true }}
+{{- if hasKey $spec "suspend" }}
+{{- $suspend = $spec.suspend }}
+{{- end }}
+{{- if and (not $suspend) (not $spec.schedule) }}
+{{- fail (printf "%s needs a schedule before it can run automatically" $name) }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $workload }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $root.Release.Name | quote }}
+      wardlattice.io/workflow: {{ $name | quote }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $workload }}
+spec:
+  schedule: {{ default "0 0 * * *" $spec.schedule | quote }}
+  timeZone: Etc/UTC
+  suspend: {{ $suspend }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 60
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: {{ default 180 $spec.deadlineSeconds }}
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/instance: {{ $root.Release.Name | quote }}
+            wardlattice.io/workflow: {{ $name | quote }}
+        spec:
+          serviceAccountName: {{ default $serviceAccount $spec.serviceAccount | quote }}
+          automountServiceAccountToken: {{ default false $spec.mountServiceAccountToken }}
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: workflow
+              image: {{ printf "%s@%s" $repository $digest | quote }}
+              imagePullPolicy: IfNotPresent
+              {{- if $claim }}
+              command: [sh, -eu, -c]
+              args:
+                - |
+                  umask 077
+                  result_dir="/workspace/results/$WARDLATTICE_WORKFLOW/$WARDLATTICE_POD_UID"
+                  mkdir -p "$result_dir"
+                  printf 'Workflow output directory: %s\n' "$result_dir"
+                  exec python "$@" > "$result_dir/stdout" 2> "$result_dir/stderr"
+                - wardlattice-workflow
+                - {{ printf "scripts/%s" $profile.script | quote }}
+                {{- range $arguments }}
+                - {{ . | quote }}
+                {{- end }}
+              env:
+                - name: WARDLATTICE_WORKFLOW
+                  value: {{ $name | quote }}
+                - name: WARDLATTICE_POD_UID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.uid
+              {{- else }}
+              command: [python]
+              args:
+                - {{ printf "scripts/%s" $profile.script | quote }}
+                {{- range $arguments }}
+                - {{ . | quote }}
+                {{- end }}
+              {{- end }}
+              {{- if $spec.credentialsSecret }}
+              envFrom:
+                - secretRef:
+                    name: {{ $spec.credentialsSecret | quote }}
+              {{- end }}
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                  ephemeral-storage: 32Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+                  ephemeral-storage: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+                {{- if $claim }}
+                - name: workspace
+                  mountPath: /workspace
+                {{- end }}
+                {{- if $spec.credentialsSecret }}
+                - name: credentials
+                  mountPath: /etc/wardlattice/credentials
+                  readOnly: true
+                {{- end }}
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 32Mi
+            {{- if $claim }}
+            - name: workspace
+              persistentVolumeClaim:
+                claimName: {{ $claim | quote }}
+            {{- end }}
+            {{- if $spec.credentialsSecret }}
+            - name: credentials
+              secret:
+                secretName: {{ $spec.credentialsSecret | quote }}
+            {{- end }}
+{{- end }}
