@@ -40,7 +40,7 @@ If you already use Docker, follow the [container walkthrough](../../deploy/pilot
 
 ## 2. Choose what to run
 
-Each row points to the component's setup, input contract or test procedure. Keep a separate operator-owned workspace for policies, signed evidence, SQLite state and outputs.
+The [EKS batch workflow chart](../../deploy/eks/workloads/README.md) packages 47 existing CLI entry points as suspended Job templates. Each row points to the component's setup, input contract or test procedure. Keep a separate operator-owned workspace for policies, signed evidence, SQLite state and outputs.
 
 | Capability | How to run it today | What to verify |
 | --- | --- | --- |

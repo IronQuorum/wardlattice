@@ -1,0 +1,14 @@
+# Pin both image variants to reviewed digests in adopter values.
+image:
+  repository: ""
+  digest: ""
+collectorImage:
+  repository: ""
+  digest: ""
+
+# Suspended workflows can be launched one at a time using kubectl create job.
+# A named workflow is the deployment unit for one tenant and environment.
+workflows:
+  demo:
+    profile: demo
+    suspend: true

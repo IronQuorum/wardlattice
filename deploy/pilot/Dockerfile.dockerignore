@@ -1,5 +1,6 @@
 **
 !requirements-pilot.txt
+!requirements-collectors.txt
 !defense/
 !defense/**
 !scripts/

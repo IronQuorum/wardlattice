@@ -75,8 +75,19 @@ jobs:
       - name: Render the EKS review deployment
         run: kubectl kustomize deploy/eks > /tmp/wardlattice-eks-review.yaml
 
+      - name: Lint the EKS workflow deployment chart
+        run: |
+          helm lint deploy/eks/workloads \
+            --set-string image.repository=registry.example.invalid/wardlattice-pilot \
+            --set-string image.digest=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
       - name: Build and run the read-only pilot image
         run: |
           docker build --file deploy/pilot/Dockerfile --tag wardlattice-pilot:ci .
           docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=16m wardlattice-pilot:ci demo > /tmp/wardlattice-pilot-demo.json
           python -c 'import json; r=json.load(open("/tmp/wardlattice-pilot-demo.json")); assert r["attachment"]["live_authorization"] is False'
+
+      - name: Build the provider collector image
+        run: |
+          docker build --target collectors --file deploy/pilot/Dockerfile --tag wardlattice-collectors:ci .
+          docker run --rm --network none --read-only --entrypoint python wardlattice-collectors:ci -c 'import boto3, kubernetes'
