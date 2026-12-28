@@ -51,7 +51,7 @@ Every observed enterprise change should trigger a review of its security implica
 
 ## Agentic MDR
 
-The local incident workflow links scoped alerts to assets, threat hypotheses, evidence, investigation, human decisions and review outcomes. Tenant-scoped cases record journal revisions, evidence anchors, ownership and handoffs. Scoped capability grants, independent approval, and local simulation and rollback support controlled defensive reviews. See the [incident lifecycle](defense/incident-cases.md), [case evidence graph](defense/incident-evidence-graph.md) and [autonomy policy](defense/incident-autonomy.md).
+The local incident workflow links scoped alerts to assets, threat hypotheses, evidence, investigation, human decisions and review outcomes. Tenant-scoped cases record journal revisions, evidence anchors, ownership and handoffs. Five [SOC agent roles](defense/soc-agents.md) run independently authorized triage, investigation, hunting, response simulation and recovery readback tasks over the same scoped evidence. Scoped capability grants, independent approval, and local simulation and rollback support controlled defensive reviews. See the [incident lifecycle](defense/incident-cases.md), [case evidence graph](defense/incident-evidence-graph.md) and [autonomy policy](defense/incident-autonomy.md).
 
 ## Open SOC ecosystem
 

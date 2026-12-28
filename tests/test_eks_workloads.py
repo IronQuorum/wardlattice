@@ -41,6 +41,8 @@ class WorkloadChartTests(unittest.TestCase):
                 spec["workspaceClaim"] = f"fixture-{index}"
                 if not profile.get("args"):
                     spec["args"] = ["--help"]
+                if profile.get("isolatedAgent"):
+                    spec["evidenceClaim"] = f"evidence-{index}"
             workflows[f"test-{index}"] = spec
         result = self.render({
             "image": IMAGE,
@@ -76,6 +78,14 @@ class WorkloadChartTests(unittest.TestCase):
                 self.assertEqual(policy["podSelector"]["matchLabels"], labels)
                 self.assertEqual(policy["egress"], [])
                 self.assertEqual(policy["ingress"], [])
+                if profile.get("isolatedAgent"):
+                    self.assertEqual(job["activeDeadlineSeconds"], 60)
+                    self.assertNotIn("envFrom", container)
+                    mounts = {mount["name"]: mount for mount in container["volumeMounts"]}
+                    self.assertTrue(mounts["evidence"]["readOnly"])
+                    self.assertEqual(mounts["evidence"]["mountPath"], "/evidence")
+                    volumes = {volume["name"]: volume for volume in pod["volumes"]}
+                    self.assertTrue(volumes["evidence"]["persistentVolumeClaim"]["readOnly"])
 
     def test_packaged_service_manifests_match_standalone_resources(self):
         paths = {
@@ -122,6 +132,13 @@ class WorkloadChartTests(unittest.TestCase):
             ({"profile": "file-evidence"}, "needs an operator-owned workspaceClaim"),
             ({"profile": "demo", "credentialsSecret": "unexpected"}, "uses only bundled inputs and identity"),
             ({"profile": "not-a-profile"}, "uses unknown profile"),
+            ({"profile": "soc-agent", "workspaceClaim": "outputs"}, "needs a read-only evidenceClaim"),
+            ({"profile": "soc-agent", "workspaceClaim": "outputs", "evidenceClaim": "outputs"},
+             "must use separate agent evidence and output claims"),
+            ({"profile": "soc-agent", "workspaceClaim": "outputs", "evidenceClaim": "inputs",
+              "mountServiceAccountToken": True}, "uses fixed agent inputs"),
+            ({"profile": "soc-agent", "workspaceClaim": "outputs", "evidenceClaim": "inputs",
+              "deadlineSeconds": 120}, "exceeds the 60 second agent deadline"),
         )
         for workflow, expected in examples:
             with self.subTest(workflow=workflow):

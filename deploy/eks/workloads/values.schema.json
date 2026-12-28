@@ -55,6 +55,10 @@
             "type": "integer",
             "minimum": 30,
             "maximum": 3600
+          },
+          "evidenceClaim": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }
