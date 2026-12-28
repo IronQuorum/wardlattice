@@ -4,6 +4,8 @@ Wardlattice currently provides a reusable detection-engineering foundation for t
 
 ## Start here
 
+Use the [deployment and testing guide](deploy-and-test.md) to run the local walkthrough, install the private EKS review service, test individual components and share your results.
+
 1. Read the [interoperability architecture](../architecture/interoperability.md) and [quality standard](../detection-quality-standard.md).
 2. Choose the integration path:
    - Add a telemetry producer: [source adapter guide](add-a-source.md).

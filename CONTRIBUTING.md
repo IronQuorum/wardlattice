@@ -2,7 +2,7 @@
 
 Review the [autonomous defense vision and roadmap](docs/architecture/autonomous-defense-roadmap.md) for the project's direction. The current contribution workflow supports detection content, integrations, and test evidence. The experimental [defense simulation](defense/README.md) has separate versioned proposal, context, policy, approval and result contracts. Defense changes require threat-boundary review, negative-path tests and accurate evidence claims; do not add live actuators, credential handling or production approval claims to the simulation reference. Future response and learning features require independent security designs and review. The [enterprise context and exposure risk reference](defense/enterprise-risk.md) additionally requires exact component/scope and intelligence identity binding, reviewed source provenance, explicit missing data, and no claim of proven exploitation or remediation from synthetic vulnerability fixtures.
 
-Start with the [adoption guide](docs/adoption/README.md). It explains how to reuse this repository and how to add a source adapter or SIEM backend without coupling the two.
+Start with the [deployment and testing guide](docs/adoption/deploy-and-test.md) to reproduce the pilot and find a first contribution. The [adoption guide](docs/adoption/README.md) explains how to add a source adapter or SIEM backend without coupling the two.
 
 1. Create a feature branch; never commit detection changes directly to `main`.
 2. Add portable source detections as Sigma YAML under the relevant technology and platform directory. Keep Sigma `logsource` accurate for the telemetry the rule requires.
