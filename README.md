@@ -14,7 +14,7 @@ The broader vision is an **open agentic security operations platform for managed
 
 Wardlattice connects application inventory, release changes, telemetry coverage and security findings to threat reviews and cases. In the Elastic pilot, the adopter's collector and SIEM handle raw logs and high-volume detection. Wardlattice consumes scoped findings, windowed telemetry summaries and signed evidence. The local application job regression processes **300 synthetic applications** and recovers **70 abandoned leases** after restart. Production throughput and recovery still need measurement. [Signed evidence intake](deploy/pilot/evidence-intake.md) · [Application review jobs](deploy/pilot/application-review-jobs.md)
 
-[What is implemented today](#what-is-implemented-today) · [Run the pilot or offline demo](deploy/pilot/README.md) · [What still needs validation](#what-still-needs-validation) · [What we plan to build later](#what-we-plan-to-build-later)
+[What is implemented today](#what-is-implemented-today) · [Run the pilot or offline demo](deploy/pilot/README.md) · [Install the private EKS review service](deploy/eks/README.md) · [What still needs validation](#what-still-needs-validation) · [What we plan to build later](#what-we-plan-to-build-later)
 
 ## Why Wardlattice exists
 
@@ -102,7 +102,7 @@ Run the [offline walkthrough](defense/release-lineage.md#walk-through-a-reviewed
 - **Enterprise SOC and MDR operations.** Provider onboarding and scoped delegation, deployment integrations for independently enforced agent permissions, and protected audit export.
 - **Governed live defensive actions.** Adopter-controlled actuators for explicitly enrolled workflows, with separately approved changes, independent outcome verification, rollback and an operator stop.
 
-The [architecture roadmap](docs/architecture/autonomous-defense-roadmap.md) describes the long-term direction and readiness gates. The [enterprise adoption workstreams](docs/architecture/enterprise-adoption-workstreams.md) define the W53–W60 design and acceptance criteria.
+The [Snowflake and Panther integration plan](docs/adoption/snowflake-panther.md) covers the proposed adapters and rollout for that stack. The [architecture roadmap](docs/architecture/autonomous-defense-roadmap.md) describes the long-term direction and readiness gates. The [enterprise adoption workstreams](docs/architecture/enterprise-adoption-workstreams.md) define the W53–W60 design and acceptance criteria.
 
 Formerly known as Detection-rules. Existing detection IDs, paths, schemas, evidence contracts and the Apache 2.0 license are retained.
 

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wardlattice-review-state
+  namespace: wardlattice-review
+spec:
+  accessModes:
+    - ReadWriteOncePod
+  storageClassName: replace-with-encrypted-ebs-storage-class
+  resources:
+    requests:
+      storage: 1Gi
