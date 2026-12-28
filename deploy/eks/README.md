@@ -1,6 +1,6 @@
 # Private Wardlattice review service on EKS
 
-This Kustomize base runs the authenticated application review queue as a single-replica service on an existing EKS cluster. Analysts can view and assign application reviews through a company-managed sign-in proxy. The service uses the pilot image and retains review state on an operator-owned volume. Run collectors, evidence intake and other batch workflows separately with the [EKS workload chart](workloads/README.md) and the [pilot intake workflow](../pilot/evidence-intake.md). See the [Snowflake and Panther integration plan](../../docs/adoption/snowflake-panther.md) for those providers.
+This Kustomize base runs the authenticated application review queue as a single-replica service on an existing EKS cluster. Analysts can view and assign application reviews through a company-managed sign-in proxy. The service uses the pilot image and retains review state on an operator-owned volume. The [EKS platform chart](workloads/README.md) can install this same reviewer, optional logging and staging canary services, and the batch jobs. Use the [pilot intake workflow](../pilot/evidence-intake.md) for evidence inputs. See the [Snowflake and Panther integration plan](../../docs/adoption/snowflake-panther.md) for those providers.
 
 ## Prepare the cluster
 

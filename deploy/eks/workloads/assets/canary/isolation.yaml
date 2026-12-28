@@ -1,0 +1,97 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wardlattice-canary-isolation
+  namespace: wardlattice-decoy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: wardlattice-canary
+  policyTypes:
+    - Ingress
+    - Egress
+  egress: []
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: wardlattice-gateway-pilot
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: authorized-canary-gateway
+      ports:
+        - protocol: TCP
+          port: 8081
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wardlattice-canary
+  namespace: wardlattice-decoy
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: wardlattice-canary
+  ports:
+    - port: 8081
+      targetPort: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wardlattice-canary
+  namespace: wardlattice-decoy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wardlattice-canary
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wardlattice-canary
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: canary
+          image: wardlattice-pilot:local
+          imagePullPolicy: IfNotPresent
+          command: ["python", "scripts/run_ai_decoy.py"]
+          args: ["--database", "/var/lib/wardlattice/decoy.db", "--policy", "/etc/wardlattice/policy.json",
+                 "--bind", "0.0.0.0", "serve"]
+          ports:
+            - containerPort: 8081
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: review-policy
+              mountPath: /etc/wardlattice
+              readOnly: true
+            - name: audit-data
+              mountPath: /var/lib/wardlattice
+      volumes:
+        - name: review-policy
+          configMap:
+            name: wardlattice-canary-policy
+        - name: audit-data
+          persistentVolumeClaim:
+            claimName: wardlattice-canary-audit

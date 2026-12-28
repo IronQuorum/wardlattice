@@ -14,7 +14,7 @@ The broader vision is an **open agentic security operations platform for managed
 
 Wardlattice connects application inventory, release changes, telemetry coverage and security findings to threat reviews and cases. In the Elastic pilot, the adopter's collector and SIEM handle raw logs and high-volume detection. Wardlattice consumes scoped findings, windowed telemetry summaries and signed evidence. The local application job regression processes **300 synthetic applications** and recovers **70 abandoned leases** after restart. Production throughput and recovery still need measurement. [Signed evidence intake](deploy/pilot/evidence-intake.md) · [Application review jobs](deploy/pilot/application-review-jobs.md)
 
-[Deploy, test and contribute](docs/adoption/deploy-and-test.md) · [What is implemented today](#what-is-implemented-today) · [Run the pilot or offline demo](deploy/pilot/README.md) · [Install the private EKS review service](deploy/eks/README.md) · [Deploy EKS batch workflows](deploy/eks/workloads/README.md) · [What still needs validation](#what-still-needs-validation) · [What we plan to build later](#what-we-plan-to-build-later)
+[Deploy, test and contribute](docs/adoption/deploy-and-test.md) · [What is implemented today](#what-is-implemented-today) · [Run the pilot or offline demo](deploy/pilot/README.md) · [Install the private EKS review service](deploy/eks/README.md) · [Install the EKS platform chart](deploy/eks/workloads/README.md) · [What still needs validation](#what-still-needs-validation) · [What we plan to build later](#what-we-plan-to-build-later)
 
 ## Why Wardlattice exists
 

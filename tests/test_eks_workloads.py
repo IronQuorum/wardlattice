@@ -23,12 +23,12 @@ class WorkloadChartTests(unittest.TestCase):
             with self.subTest(profile=name):
                 self.assertTrue((ROOT / "scripts" / profile["script"]).is_file())
 
-    def render(self, values):
+    def render(self, values, namespace="wardlattice-review"):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "values.json"
             path.write_text(json.dumps(values))
             return subprocess.run(
-                ["helm", "template", "pilot", str(CHART), "--values", str(path)],
+                ["helm", "template", "pilot", str(CHART), "--namespace", namespace, "--values", str(path)],
                 text=True, capture_output=True, check=False,
             )
 
@@ -76,6 +76,44 @@ class WorkloadChartTests(unittest.TestCase):
                 self.assertEqual(policy["podSelector"]["matchLabels"], labels)
                 self.assertEqual(policy["egress"], [])
                 self.assertEqual(policy["ingress"], [])
+
+    def test_packaged_service_manifests_match_standalone_resources(self):
+        paths = {
+            "reviewer/review.yaml": "deploy/eks/review.yaml",
+            "canary/isolation.yaml": "deploy/pilot/gateway/decoy/isolation.yaml",
+        }
+        for asset, path in paths.items():
+            with self.subTest(asset=asset):
+                self.assertEqual((CHART / "assets" / asset).read_bytes(), (ROOT / path).read_bytes())
+
+    @unittest.skipUnless(shutil.which("helm"), "Helm required to render the deployment chart")
+    def test_platform_services_render_together_with_private_boundaries(self):
+        values = yaml.safe_load((CHART / "examples/platform.values.yaml").read_text())
+        values["image"] = IMAGE
+        values["telemetry"]["image"] = COLLECTOR_IMAGE
+        result = self.render(values)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        docs = list(yaml.safe_load_all(result.stdout))
+        deployments = {doc["metadata"]["name"]: doc for doc in docs if doc["kind"] == "Deployment"}
+        self.assertEqual(set(deployments), {"wardlattice-review", "wardlattice-canary", "pilot-logs"})
+        for name, doc in deployments.items():
+            with self.subTest(service=name):
+                spec = doc["spec"]["template"]["spec"]
+                image = COLLECTOR_IMAGE if name == "pilot-logs" else IMAGE
+                container = spec["containers"][0]
+                self.assertFalse(spec["automountServiceAccountToken"])
+                self.assertTrue(container["securityContext"]["readOnlyRootFilesystem"])
+                self.assertEqual(container["image"], image["repository"] + "@" + image["digest"])
+        policies = {doc["metadata"]["name"]: doc["spec"] for doc in docs if doc["kind"] == "NetworkPolicy"}
+        for name in ("wardlattice-review", "wardlattice-canary-isolation", "pilot-logs"):
+            with self.subTest(policy=name):
+                self.assertEqual(policies[name]["egress"], [])
+                peer = policies[name]["ingress"][0]["from"][0]
+                self.assertEqual(set(peer), {"namespaceSelector", "podSelector"})
+        self.assertEqual(deployments["wardlattice-canary"]["metadata"]["namespace"], "wardlattice-decoy")
+        wrong_namespace = self.render(values, namespace="pilot")
+        self.assertNotEqual(wrong_namespace.returncode, 0)
+        self.assertIn("reviewer release must be installed in wardlattice-review", wrong_namespace.stderr)
 
     @unittest.skipUnless(shutil.which("helm"), "Helm required to render the deployment chart")
     def test_rejects_implicit_schedules_missing_workspace_and_fixture_credentials(self):

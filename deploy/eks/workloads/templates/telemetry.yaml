@@ -1,0 +1,111 @@
+{{- if .Values.telemetry.enabled }}
+{{- $cfg := .Values.telemetry }}
+{{- $image := required "telemetry needs an image repository" (dig "image" "repository" "" $cfg) }}
+{{- $digest := required "telemetry needs an image digest" (dig "image" "digest" "" $cfg) }}
+{{- if not (regexMatch "^sha256:[0-9a-f]{64}$" $digest) }}
+{{- fail "telemetry needs a sha256 image digest" }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-logs
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+      app.kubernetes.io/component: log-collector
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ required "telemetry needs a client namespace" $cfg.clientNamespace | quote }}
+          podSelector:
+            matchLabels:
+              wardlattice.io/logging-client: enrolled
+      ports:
+        - protocol: TCP
+          port: 4318
+  egress: []
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-logs
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    app.kubernetes.io/component: log-collector
+  ports:
+    - name: otlp-http
+      port: 4318
+      targetPort: otlp-http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-logs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+      app.kubernetes.io/component: log-collector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+        app.kubernetes.io/component: log-collector
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: collector
+          image: {{ printf "%s@%s" $image $digest | quote }}
+          args: ["--config=/etc/collector/config/collector.yaml"]
+          ports:
+            - name: otlp-http
+              containerPort: 4318
+          readinessProbe:
+            tcpSocket:
+              port: otlp-http
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 256Mi
+              cpu: 500m
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          {{- if $cfg.exporterSecret }}
+          envFrom:
+            - secretRef:
+                name: {{ $cfg.exporterSecret | quote }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/collector/config
+              readOnly: true
+            - name: tls
+              mountPath: /etc/collector/tls
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ required "telemetry needs a collector configMap" $cfg.configMap | quote }}
+        - name: tls
+          secret:
+            secretName: {{ required "telemetry needs a TLS secret" $cfg.tlsSecret | quote }}
+            defaultMode: 0440
+{{- end }}
