@@ -73,6 +73,8 @@ python scripts/run_soc_agent.py demo > soc-agent-demo.json
 
 The demo walks a fictional case through all five roles and verifies that its case journal is unchanged.
 
+Triage and Investigation also offer an opt-in local model mode. The model selects which signed case evidence sections to inspect and drafts findings with evidence citations for a human reviewer. [Run the AI agent demo](defense/soc-agents.md#run-model-backed-triage-and-investigation).
+
 ## Open SOC ecosystem
 
 The repository implements offline references for model selection, API/MCP/A2A request review, signed isolation evidence, MDR evidence exchange and provider assurance, portable incident evidence, detection content provenance and SOC evaluation. Operational integration requires environment-specific identity, execution, transport, audit and provider authorization. See the [model routing](defense/soc-model-routing.md), [agent interoperability](defense/soc-agent-interop.md) and [provider exchange](defense/mdr-provider-exchange.md) contracts.
@@ -123,7 +125,7 @@ Use the [release review ontology](defense/release-ontology.md) to trace a gap in
 - **Fleet-scale evidence processing.** Broker-backed intake and review workers, managed retention and archival, backlog monitoring and recovery across deployments.
 - **Deeper release and change analysis.** Source and infrastructure diff review, expanded build and SBOM evidence, and broader artifact provenance checks.
 - **Broader integration coverage.** Additional inventory and WAF providers, more application logging frameworks, and more supported gateway, collector and SIEM configurations.
-- **Enterprise SOC and MDR operations.** Automated signed task routing, model integration, provider onboarding and scoped delegation, independently enforced agent permissions, and protected audit export.
+- **Enterprise SOC and MDR operations.** Automated signed task routing, additional model providers, provider onboarding and scoped delegation, independently enforced agent permissions, and protected audit export.
 - **Governed live defensive actions.** Adopter-controlled actuators for explicitly enrolled workflows, with separately approved changes, independent outcome verification, rollback and an operator stop.
 
 The [Snowflake and Panther integration plan](docs/adoption/snowflake-panther.md) covers the proposed adapters and rollout for that stack. The [architecture roadmap](docs/architecture/autonomous-defense-roadmap.md) describes the long-term direction and readiness gates. The [enterprise adoption workstreams](docs/architecture/enterprise-adoption-workstreams.md) define the W53–W60 design and acceptance criteria.

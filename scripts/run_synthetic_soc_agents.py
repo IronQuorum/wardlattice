@@ -13,6 +13,7 @@ from defense.signed_approval import (
     CASE_IDENTITY_DOMAIN,
     signing_message,
 )
+from defense.soc_agent_model import MODEL_TASKS
 from defense.soc_agents import ROLE_FIELDS, run_agent
 from scripts.run_synthetic_release_case import ATTACH_AT, ISSUER, LEAD, NOW, REVIEWER, synthetic_case_review
 
@@ -78,7 +79,7 @@ def synthetic_agent_case():
         }
 
 
-def fixture_task(fixture, role, inputs, *, actor_role=None, approve=True):
+def fixture_task(fixture, role, inputs, *, actor_role=None, approve=True, model_review=None):
     case_id = fixture["case_id"]
     case = fixture["cases"].inspect(case_id)
     tenant = case["state"]["tenant_id"]
@@ -91,6 +92,8 @@ def fixture_task(fixture, role, inputs, *, actor_role=None, approve=True):
         "case_anchor": case["anchor"], "role": role, "agent_policy_digest": digest(fixture["policy"]),
         "evidence": fixture["evidence"], "inputs": inputs,
     }
+    if model_review is not None:
+        task.update(contract_version="1.1", model_review=model_review)
     request = {
         "tenant_id": tenant, "case_id": case_id, "case_revision": case["state"]["revision"],
         "request_id": "fixture-" + role + "-request", "capability": capability, "payload_digest": digest(task),
@@ -126,9 +129,9 @@ def fixture_task(fixture, role, inputs, *, actor_role=None, approve=True):
     return task, {"request": request, "auth": auth, "grant": grant, "approval": approval}
 
 
-def execute_fixture(fixture, task, authorization, at=NOW):
+def execute_fixture(fixture, task, authorization, at=NOW, **options):
     return run_agent(fixture["cases"], fixture["participants"], fixture["policy"], fixture["capability"],
-                     fixture["autonomy"], task, authorization, clock=lambda: at)
+                     fixture["autonomy"], task, authorization, clock=lambda: at, **options)
 
 
 def fixture_hunt(graph):
@@ -205,4 +208,27 @@ def run_demo():
             "agents": first_pass | {"hunting": hunting, "response": response, "recovery": recovery},
             "case_unchanged": before == fixture["cases"].inspect(fixture["case_id"]),
             "live_authorization": False,
+        }
+
+
+def run_ai_demo(model, chat):
+    with synthetic_agent_case() as fixture:
+        cases, case_id = fixture["cases"], fixture["case_id"]
+        before = cases.inspect(case_id)["anchor"]
+        model_policy = {
+            "record_type": "soc_model_policy", "contract_version": "1.0",
+            "tenant_id": cases.tenant_id, "policy_id": "fixture-local-ai", "routes": [{
+                "route_id": "fixture-ollama", "provider": "ollama", "model": model, "region": "local",
+                "tasks": list(MODEL_TASKS.values()), "classifications": ["internal"], "priority": 0,
+                "exposure": "local", "retention": "none",
+            }],
+        }
+        binding = {"policy_digest": digest(model_policy), "classification": "internal", "region": "local"}
+        results = {}
+        for role in MODEL_TASKS:
+            task, authorization = fixture_task(fixture, role, {}, model_review=binding)
+            results[role] = execute_fixture(fixture, task, authorization, model_policy=model_policy, model_chat=chat)
+        return {
+            "record_type": "synthetic_soc_ai_walkthrough", "agents": results,
+            "case_unchanged": cases.inspect(case_id)["anchor"] == before,
         }
