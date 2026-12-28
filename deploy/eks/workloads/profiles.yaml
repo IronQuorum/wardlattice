@@ -104,3 +104,26 @@ gateway-review:
   script: review_ai_gateway.py
 waf-review:
   script: review_waf_evidence.py
+soc-agent:
+  script: run_soc_agent.py
+  isolatedAgent: true
+  args:
+    - run
+    - --cases
+    - /evidence/cases.db
+    - --participants
+    - /evidence/participants.db
+    - --policy
+    - /evidence/agent-policy.json
+    - --capability-policy
+    - /evidence/capability-policy.json
+    - --autonomy-policy
+    - /evidence/autonomy-policy.json
+    - --task
+    - /evidence/task.json
+    - --authorization
+    - /evidence/authorization.json
+soc-agent-demo:
+  script: run_soc_agent.py
+  fixture: true
+  args: ["demo"]

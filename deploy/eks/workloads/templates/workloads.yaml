@@ -36,6 +36,23 @@ automountServiceAccountToken: false
 {{- if not $profile.fixture }}
 {{- $claim = required (printf "%s needs an operator-owned workspaceClaim" $name) $claim }}
 {{- end }}
+{{- $evidence := $spec.evidenceClaim }}
+{{- $deadline := default 180 $spec.deadlineSeconds }}
+{{- if $profile.isolatedAgent }}
+{{- $evidence = required (printf "%s needs a read-only evidenceClaim for agent inputs" $name) $evidence }}
+{{- if eq $claim $evidence }}
+{{- fail (printf "%s must use separate agent evidence and output claims" $name) }}
+{{- end }}
+{{- if or $spec.args $spec.credentialsSecret $spec.serviceAccount $spec.mountServiceAccountToken }}
+{{- fail (printf "%s uses fixed agent inputs and an unprivileged service account" $name) }}
+{{- end }}
+{{- $deadline = default 60 $spec.deadlineSeconds }}
+{{- if gt (int $deadline) 60 }}
+{{- fail (printf "%s exceeds the 60 second agent deadline" $name) }}
+{{- end }}
+{{- else if $evidence }}
+{{- fail (printf "%s does not support an agent evidence claim" $name) }}
+{{- end }}
 {{- if and $profile.fixture (or $spec.args $spec.credentialsSecret $spec.serviceAccount $spec.mountServiceAccountToken $claim) }}
 {{- fail (printf "%s fixture profile uses only bundled inputs and identity" $name) }}
 {{- end }}
@@ -78,7 +95,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: {{ default 180 $spec.deadlineSeconds }}
+      activeDeadlineSeconds: {{ $deadline }}
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -155,6 +172,11 @@ spec:
                 - name: workspace
                   mountPath: /workspace
                 {{- end }}
+                {{- if $evidence }}
+                - name: evidence
+                  mountPath: /evidence
+                  readOnly: true
+                {{- end }}
                 {{- if $spec.credentialsSecret }}
                 - name: credentials
                   mountPath: /etc/wardlattice/credentials
@@ -168,6 +190,12 @@ spec:
             - name: workspace
               persistentVolumeClaim:
                 claimName: {{ $claim | quote }}
+            {{- end }}
+            {{- if $evidence }}
+            - name: evidence
+              persistentVolumeClaim:
+                claimName: {{ $evidence | quote }}
+                readOnly: true
             {{- end }}
             {{- if $spec.credentialsSecret }}
             - name: credentials
