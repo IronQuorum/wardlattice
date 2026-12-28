@@ -9,6 +9,7 @@ from defense.incident_hunt import hunt
 from defense.incident_playbooks import dry_run, rollback
 from defense.incident_triage import triage
 from defense.inventory_adapters import exact, identifier, sequence
+from defense.soc_agent_model import MODEL_TASKS, review_with_model
 
 
 REVIEW_FIELDS = (
@@ -82,18 +83,24 @@ def _review(role, cases, case_id, evidence, inputs):
 
 
 def run_agent(cases, participants, policy, capability_policy, autonomy_policy, task, authorization,
-              clock=utc_now):
+              clock=utc_now, *, model_policy=None, model_chat=None):
     """Authorize an exact task, review its evidence and release a read-only result."""
     tenant = cases.tenant_id
     require(participants.tenant_id == tenant, "soc_agent_store_scope_mismatch")
     assignments = _bindings(policy, tenant, autonomy_policy)
-    exact(task, "record_type contract_version tenant_id case_id case_anchor role agent_policy_digest "
-          "evidence inputs", "invalid_soc_agent_task")
+    ai_task = isinstance(task, dict) and task.get("contract_version") == "1.1"
+    ai_configured = model_policy is not None and model_chat is not None
+    require(ai_task == ai_configured and (model_policy is None) == (model_chat is None),
+            "soc_agent_model_configuration_mismatch")
+    task_fields = ("record_type contract_version tenant_id case_id case_anchor role agent_policy_digest "
+                   "evidence inputs")
+    exact(task, task_fields + (" model_review" if ai_task else ""), "invalid_soc_agent_task")
     case_id = identifier(task["case_id"])
     role = identifier(task["role"])
-    require(task["record_type"] == "soc_agent_task" and task["contract_version"] == "1.0"
+    require(task["record_type"] == "soc_agent_task" and task["contract_version"] in ("1.0", "1.1")
             and task["tenant_id"] == tenant and role in ROLE_FIELDS
             and task["agent_policy_digest"] == digest(policy), "soc_agent_task_scope_mismatch")
+    require(not ai_task or role in MODEL_TASKS, "soc_agent_model_role_unavailable")
     exact(task["evidence"], " ".join(REVIEW_FIELDS), "invalid_soc_agent_evidence")
     exact(task["inputs"], " ".join(ROLE_FIELDS[role]), "invalid_soc_agent_role_inputs")
     exact(authorization, "request auth grant approval", "invalid_soc_agent_authorization")
@@ -128,6 +135,10 @@ def run_agent(cases, participants, policy, capability_policy, autonomy_policy, t
     inputs = tuple(task["inputs"][field] for field in ROLE_FIELDS[role])
     report = _review(role, cases, case_id, evidence, inputs)
     require(report["case_anchor"] == task["case_anchor"], "soc_agent_result_scope_mismatch")
+    model_review = None
+    if ai_task:
+        model_review = review_with_model(cases, task, report, model_policy, model_chat,
+                                         lambda: authorize(clock()))
     decision = authorize(clock())
     result = {
         "record_type": "soc_agent_result",
@@ -146,4 +157,7 @@ def run_agent(cases, participants, policy, capability_policy, autonomy_policy, t
         "result": report,
         "live_authorization": False,
     }
+    if ai_task:
+        result["contract_version"] = "1.1"
+        result["model_review"] = model_review
     return {**result, "result_digest": digest(result)}
