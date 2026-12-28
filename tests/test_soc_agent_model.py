@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import Mock
 
 from defense.engine import ContractError, digest
+from defense.soc_agent_model import _sections
 from defense.soc_agents import run_agent
 from scripts.run_soc_agent import main
 from scripts.run_synthetic_soc_agents import EXPIRES, NOW, execute_fixture, fixture_task, synthetic_agent_case
@@ -111,6 +112,19 @@ class SocAgentModelTests(unittest.TestCase):
                 with self.subTest(reason=reason), self.assertRaisesRegex(ContractError, reason):
                     execute_fixture(fixture, attempt, authorization, model_policy=model_policy, model_chat=chat)
             chat.assert_not_called()
+
+    def test_evidence_projection_omits_unreviewed_report_fields(self):
+        sections = _sections("investigation", {
+            "timeline": [{"kind": "case_journal", "node_id": "case-1", "extra": "not approved"}],
+            "edges": [{"from_node_id": "case-1", "to_node_id": "case-2", "extra": "not approved"}],
+            "nodes": [{"node_id": "case-1", "kind": "case_event", "event_kind": "create",
+                       "actor_id": "analyst", "extra": "not approved"}],
+        })
+        self.assertEqual(sections["timeline"]["items"], [{"kind": "case_journal", "node_id": "case-1"}])
+        self.assertEqual(sections["relationships"]["items"], [{"from_node_id": "case-1", "to_node_id": "case-2"}])
+        self.assertEqual(sections["evidence_nodes"]["items"], [
+            {"node_id": "case-1", "kind": "case_event", "event_kind": "create"},
+        ])
 
     def test_rejects_unknown_tools_sections_and_unread_citations(self):
         with synthetic_agent_case() as fixture:

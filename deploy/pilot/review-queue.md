@@ -13,4 +13,4 @@ The local service binds to loopback. Put it behind an HTTPS proxy that supplies 
 
 Use the [existing case attachment workflow](../../defense/release-lineage.md#walk-through-a-reviewed-case-attachment) for case writes. `link-case` accepts the resulting case ID and journal anchor only when the journal independently connects that case to the exact dossier. The queue displays the reference and retains the separate application follow-up owner.
 
-The pilot service requires external sign-in, TLS, rate limiting and durable infrastructure for broader rollout. Keep the review database and operator registration command in tenant-controlled custody. [JWT validation contract](https://pyjwt.readthedocs.io/en/2.13.0/api.html)
+The pilot closes each connection after a ten-second total deadline. Configure request deadlines and rate limits at the HTTPS proxy as well. The service requires external sign-in and durable infrastructure for broader rollout. Keep the review database and operator registration command in tenant-controlled custody. [JWT validation contract](https://pyjwt.readthedocs.io/en/2.15.1/api.html)

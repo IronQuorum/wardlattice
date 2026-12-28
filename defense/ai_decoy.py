@@ -2,12 +2,12 @@
 from copy import deepcopy
 from datetime import timedelta
 import re
-import sqlite3
 
 from defense.discovery import require
 from defense.engine import digest, timestamp
 from defense.inventory_adapters import exact, identifier
 from defense.signed_approval import DECOY_ACCESS_DOMAIN, _bytes, _signature
+from defense.local_store import connect_local_store
 
 HASH = re.compile(r"[0-9a-f]{64}")
 
@@ -53,7 +53,7 @@ class DecoyJournal:
     def __init__(self, path, policy):
         self.policy = deepcopy(policy)
         _policy(self.policy)
-        self.db = sqlite3.connect(path, timeout=5, isolation_level=None)
+        self.db = connect_local_store(path)
         try:
             self.db.execute("BEGIN IMMEDIATE")
             self.db.execute("""CREATE TABLE IF NOT EXISTS decoy_config(

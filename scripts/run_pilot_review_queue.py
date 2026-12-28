@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Serve an authenticated local application follow-up queue."""
 import argparse
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
 import json
 from pathlib import Path
 import re
 import sqlite3
 import sys
-from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from defense.collection_runtime import read_cycle, utc_now
-from defense.engine import ContractError, load_json, _unique_object
+from defense.engine import ContractError, load_json, _reject_nonfinite, _unique_object
+from defense.pilot_http import PilotHTTPServer
 from defense.incident_cases import IncidentCases
 from defense.inventory_adapters import exact
 from defense.pilot_review_queue import PilotReviewQueue, ReviewAccess, render_review_queue
@@ -68,12 +68,11 @@ def handler_for(queue):
 
         def do_GET(self):
             try:
-                uri = urlsplit(self.path)
-                if uri.path != "/reviews" or uri.query not in ("", "format=html"):
+                if self.path not in ("/reviews", "/reviews?format=html"):
                     self._response(404, {"error": "review_route_missing"})
                     return
                 results = queue.list_items(self._token())
-                if uri.query:
+                if self.path.endswith("?format=html"):
                     self._response(200, render_review_queue(results), "text/html")
                 else:
                     self._response(200, {"reviews": results})
@@ -86,13 +85,19 @@ def handler_for(queue):
                 if match is None:
                     self._response(404, {"error": "review_route_missing"})
                     return
-                if self.headers.get_content_type() != "application/json" or self.headers.get_all("Transfer-Encoding"):
+                content_types = self.headers.get_all("Content-Type") or []
+                if (len(content_types) != 1 or self.headers.get_content_type() != "application/json"
+                        or self.headers.get_all("Transfer-Encoding")):
                     raise ContractError("invalid_review_content_type")
                 size = self.headers.get_all("Content-Length") or []
                 if len(size) != 1 or not re.fullmatch(r"[0-9]{1,4}", size[0]) or not 1 <= int(size[0]) <= 2048:
                     raise ContractError("invalid_review_body_length")
                 token = self._token()
-                body = json.loads(self.rfile.read(int(size[0])), object_pairs_hook=_unique_object)
+                length = int(size[0])
+                raw = self.rfile.read(length)
+                if len(raw) != length:
+                    raise ContractError("invalid_review_body_length")
+                body = json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_reject_nonfinite)
                 exact(body, "owner expected_revision", "invalid_review_assignment")
                 response = queue.assign(token, match[1], body["owner"], body["expected_revision"], utc_now())
                 self._response(200, response)
@@ -126,7 +131,7 @@ def main(argv=None):
                 result = queue.link_case(IncidentCases(args.cases, access.tenant_id), args.dossier_digest,
                                          args.case_id, args.anchor)
             else:
-                with HTTPServer((args.bind_address, args.port), handler_for(queue)) as server:
+                with PilotHTTPServer((args.bind_address, args.port), handler_for(queue)) as server:
                     server.serve_forever()
                 return 0
     except KeyboardInterrupt:

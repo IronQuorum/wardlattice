@@ -1,5 +1,5 @@
 """Evidence-bound feedback for independent review, never automatic learning or deployment."""
-import json,secrets,sqlite3
+import json,secrets
 from datetime import timedelta
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -10,6 +10,7 @@ from defense.continuous_risk import compare
 from defense.outcome_verification import readback
 from defense.visibility_remediation import CHANGES
 from defense.signed_approval import _bytes
+from defense.local_store import connect_local_store
 
 DOMAIN=b"wardlattice-feedback-v1\0"
 KINDS={"review_missing_scenario","review_environment_context","review_control_evidence","review_telemetry","review_detection_mapping","review_exposure","review_local_intent","review_risk_change"}
@@ -78,7 +79,7 @@ def _policy(p):
 class FeedbackStore:
     """Recompute evidence at issue and acceptance; persist signed review-only decisions."""
     def __init__(self,path,policy):
-        self.policy=policy;self.keys=_policy(policy);self.db=sqlite3.connect(path,isolation_level=None,timeout=5)
+        self.policy=policy;self.keys=_policy(policy);self.db=connect_local_store(path)
         try:
             self.db.execute("BEGIN IMMEDIATE")
             self.db.execute("CREATE TABLE IF NOT EXISTS feedback_meta(id INTEGER PRIMARY KEY CHECK(id=1),policy_digest TEXT NOT NULL)")

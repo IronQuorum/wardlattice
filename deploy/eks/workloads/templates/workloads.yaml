@@ -43,6 +43,23 @@ automountServiceAccountToken: false
 {{- if eq $claim $evidence }}
 {{- fail (printf "%s must use separate agent evidence and output claims" $name) }}
 {{- end }}
+{{- range $otherName, $otherSpec := $root.Values.workflows }}
+{{- if ne $otherName $name }}
+{{- $otherClaim := default "" $otherSpec.workspaceClaim }}
+{{- if eq $otherClaim $evidence }}
+{{- fail (printf "%s mounts the evidence claim for %s as a writable workspace" $otherName $name) }}
+{{- end }}
+{{- if eq $otherClaim $claim }}
+{{- fail (printf "%s and %s must not share the agent output claim" $otherName $name) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if and (eq $root.Release.Namespace "wardlattice-review") (or (eq $evidence "wardlattice-review-state") (eq $claim "wardlattice-review-state")) }}
+{{- fail (printf "%s must use agent claims separate from reviewer state" $name) }}
+{{- end }}
+{{- if and (eq $root.Release.Namespace "wardlattice-decoy") (or (eq $evidence "wardlattice-canary-audit") (eq $claim "wardlattice-canary-audit")) }}
+{{- fail (printf "%s must use agent claims separate from canary audit state" $name) }}
+{{- end }}
 {{- if or $spec.args $spec.credentialsSecret $spec.serviceAccount $spec.mountServiceAccountToken }}
 {{- fail (printf "%s uses fixed agent inputs and an unprivileged service account" $name) }}
 {{- end }}
@@ -118,15 +135,9 @@ spec:
               image: {{ printf "%s@%s" $repository $digest | quote }}
               imagePullPolicy: IfNotPresent
               {{- if $claim }}
-              command: [sh, -eu, -c]
+              command: [python]
               args:
-                - |
-                  umask 077
-                  result_dir="/workspace/results/$WARDLATTICE_WORKFLOW/$WARDLATTICE_POD_UID"
-                  mkdir -p "$result_dir"
-                  printf 'Workflow output directory: %s\n' "$result_dir"
-                  exec python "$@" > "$result_dir/stdout" 2> "$result_dir/stderr"
-                - wardlattice-workflow
+                - scripts/run_workflow_job.py
                 - {{ printf "scripts/%s" $profile.script | quote }}
                 {{- range $arguments }}
                 - {{ . | quote }}

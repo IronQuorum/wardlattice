@@ -2,7 +2,6 @@
 from copy import deepcopy
 import json
 import re
-import sqlite3
 
 from defense.discovery import require, validate
 from defense.engine import digest, timestamp
@@ -10,6 +9,7 @@ from defense.inventory_adapters import exact, identifier, sequence
 from defense.pilot_connections import _config, _credential, _elastic, _get, _request
 from defense.release_lineage import reconcile_release
 from defense.signed_approval import PILOT_EVIDENCE_DOMAIN, _bytes, _signature
+from defense.local_store import connect_local_store
 
 HASH = re.compile(r"[0-9a-f]{64}")
 MAX_PAGE_BYTES = 768 * 1024
@@ -128,9 +128,8 @@ class PilotEvidenceInbox:
             self.release_policies[pin] = deepcopy(item)
         require(set(self.release_policies) == set(self.policy["release_policy_digests"]),
                 "pilot_release_policy_pins_mismatch")
-        self.db = sqlite3.connect(path, timeout=5, isolation_level=None)
+        self.db = connect_local_store(path)
         try:
-            self.db.execute("PRAGMA trusted_schema=OFF")
             self.db.execute("BEGIN IMMEDIATE")
             self.db.execute("CREATE TABLE IF NOT EXISTS pilot_meta(id INTEGER PRIMARY KEY CHECK(id=1), policy_digest TEXT NOT NULL)")
             self.db.execute("""CREATE TABLE IF NOT EXISTS pilot_pages(

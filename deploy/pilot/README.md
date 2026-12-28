@@ -23,3 +23,5 @@ kubectl -n wardlattice-pilot logs job/wardlattice-pilot-check
 ```
 
 Run the Job separately for each application under review. Exit code 1 means at least one source needs review. Exit code 2 indicates invalid input. This milestone covers scoped access checks. Continuous collection and production service conformance require the subsequent intake and operational workstreams.
+
+New local pilot databases are created with owner-only permissions. Keep their parent directories under operator control and review access to existing databases and SQLite sidecar files before deploying.

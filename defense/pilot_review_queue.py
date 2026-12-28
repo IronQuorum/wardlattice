@@ -3,7 +3,6 @@ from copy import deepcopy
 from html import escape
 import json
 import re
-import sqlite3
 
 import jwt
 
@@ -11,6 +10,7 @@ from defense.discovery import require
 from defense.engine import ContractError, digest, timestamp
 from defense.incident_cases import RELEASE_IMPACT_KIND
 from defense.inventory_adapters import exact, identifier, sequence
+from defense.local_store import connect_local_store
 
 SHA = re.compile(r"[0-9a-f]{64}")
 APP = re.compile(r"asset-[0-9a-f]{64}")
@@ -97,9 +97,8 @@ class PilotReviewQueue:
     def __init__(self, path, access):
         self.access = access
         self.tenant_id = access.tenant_id
-        self.db = sqlite3.connect(path, isolation_level=None, timeout=5)
+        self.db = connect_local_store(path)
         try:
-            self.db.execute("PRAGMA trusted_schema=OFF")
             self.db.execute("BEGIN IMMEDIATE")
             self.db.execute("CREATE TABLE IF NOT EXISTS review_meta(id INTEGER PRIMARY KEY CHECK(id=1), tenant_id TEXT NOT NULL)")
             self.db.execute("""CREATE TABLE IF NOT EXISTS review_items(

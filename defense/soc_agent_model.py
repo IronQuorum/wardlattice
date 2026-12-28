@@ -19,6 +19,19 @@ INSPECT = "inspect_case_evidence"
 MAX_READS = 4
 MAX_ROWS = 12
 MAX_RESPONSE_BYTES = 65_536
+ALERT_FIELDS = ("alert_id", "source_binding_id", "detector_id", "signal", "observed_at",
+                "evidence_digest", "independence_group")
+NODE_FIELDS = {
+    "case": ("case_id", "revision", "status"),
+    "asset": ("asset_id",),
+    "correlation": ("correlation_id", "plan_digest"),
+    "application": ("application_id",),
+    "hypothesis": ("scenario_id", "model_digest"),
+    "source_alert": ALERT_FIELDS,
+    "evidence": ("digest",),
+    "case_event": ("record_digest", "event_kind", "revision", "at"),
+    "release_impact_report": ("digest", "application_id", "workload_id", "environment", "causation_established"),
+}
 
 
 def local_ollama(port=11434):
@@ -56,6 +69,11 @@ def _rows(rows):
     return {"items": rows[:MAX_ROWS], "total": len(rows)}
 
 
+def _project_rows(rows, fields):
+    return {"items": [{key: row[key] for key in fields if key in row} for row in rows[:MAX_ROWS]],
+            "total": len(rows)}
+
+
 def _sections(role, report):
     if role == "triage":
         return {
@@ -63,7 +81,7 @@ def _sections(role, report):
                 "case_status", "review_priority", "priority_reasons", "inventory_criticality",
                 "reported_authentication", "reported_data_classification",
             )},
-            "alerts": _rows(report["source_alerts"]),
+            "alerts": _project_rows(report["source_alerts"], ALERT_FIELDS),
             "coverage": {
                 "context_gaps": _rows(report["context_gaps"]),
                 "scenario_ids": _rows(report["scenario_ids"]),
@@ -71,14 +89,15 @@ def _sections(role, report):
                 "review_tasks": report["review_tasks"],
             },
         }
-    nodes = []
-    for row in report["nodes"]:
-        nodes.append({key: value for key, value in row.items()
-                      if key not in {"actor_id", "owner_id", "request_id"}})
+    nodes = report["nodes"]
+    projected_nodes = []
+    for row in nodes[:MAX_ROWS]:
+        fields = ("node_id", "kind", *NODE_FIELDS.get(row["kind"], ()))
+        projected_nodes.append({key: row[key] for key in fields if key in row})
     return {
-        "timeline": _rows(report["timeline"]),
-        "relationships": _rows(report["edges"]),
-        "evidence_nodes": _rows(nodes),
+        "timeline": _project_rows(report["timeline"], ("at", "kind", "node_id", "revision")),
+        "relationships": _project_rows(report["edges"], ("from_node_id", "relationship", "to_node_id")),
+        "evidence_nodes": {"items": projected_nodes, "total": len(nodes)},
     }
 
 
