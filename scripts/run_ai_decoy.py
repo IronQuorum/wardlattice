@@ -2,7 +2,7 @@
 """Run a local canary responder behind a separately controlled gateway."""
 import argparse
 from base64 import b64decode
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
 import json
 from pathlib import Path
 import re
@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from defense.ai_decoy import DecoyJournal
 from defense.collection_runtime import utc_now
 from defense.engine import ContractError, load_json, _unique_object
+from defense.pilot_http import PilotHTTPServer
 
 
 def responder(journal):
@@ -34,7 +35,7 @@ def responder(journal):
                 ticket = json.loads(raw, object_pairs_hook=_unique_object)
                 visit = journal.redeem(ticket, utc_now())
                 code, body = 200, visit["response"]
-            except (ValueError, TypeError, RecursionError, sqlite3.Error):
+            except (ValueError, TypeError, RecursionError, sqlite3.Error, TimeoutError):
                 code, body = 404, {"status": "unavailable"}
             content = json.dumps(body, sort_keys=True).encode("utf-8")
             self.send_response(code)
@@ -59,7 +60,7 @@ def main(argv=None):
             if args.command == "stop":
                 journal.stop()
             else:
-                with HTTPServer((args.bind, args.port), responder(journal)) as server:
+                with PilotHTTPServer((args.bind, args.port), responder(journal)) as server:
                     server.serve_forever()
     except KeyboardInterrupt:
         return 0

@@ -62,7 +62,7 @@ For case work, configure your tenant's [model routing policy](soc-model-routing.
 
 Authorize the case task using the procedure above with `contract_version: "1.1"` and a `model_review` object containing the canonical `policy_digest` of the routing policy, the case `classification` and the route `region`. Include those fields before signing the task. Run the same `run` command with `--model-policy /evidence/model-policy.json`. Version 1.0 tasks still use the deterministic path.
 
-The model can call only `inspect_case_evidence`. The runner exposes bounded case projections, checks authorization before each model call and before returning the result, and rejects citations to evidence sections the model did not read. The draft lists digests of the sections supplied to the model. A citation identifies the section the model read. A human reviewer assesses whether it supports the finding. The AI option runs on the operator's host. The existing EKS profiles run the deterministic jobs.
+The model can call only `inspect_case_evidence`. The runner exposes bounded case projections with explicit field allowlists, checks authorization before each model call and before returning the result, and rejects citations to evidence sections the model did not read. The draft lists digests of the sections supplied to the model. A citation identifies the section the model read. A human reviewer assesses whether it supports the finding. The AI option runs on the operator's host. The existing EKS profiles run the deterministic jobs.
 
 ## Run the roles on EKS
 

@@ -4,7 +4,7 @@ A separately managed identity broker signs a challenge-bound MFA assertion;
 the approver signs the exact approval. This is not an IdP or proof of human
 presence by itself. No private keys are accepted by the gateway.
 """
-import base64,binascii,json,secrets,sqlite3
+import base64,binascii,json,secrets
 from datetime import timedelta
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -12,6 +12,7 @@ from defense.engine import ContractError,digest,timestamp
 from defense.discovery import require
 from defense.inventory_adapters import exact,identifier,sequence
 from defense.visibility_remediation import decide,CHANGES
+from defense.local_store import connect_local_store
 
 AUTH_DOMAIN=b"wardlattice-auth-v1\0"
 APPROVAL_DOMAIN=b"wardlattice-approval-v1\0"
@@ -102,7 +103,7 @@ def verify_signed(policy,request,auth,approval,now):
 
 class ApprovalStore:
     def __init__(self,path,policy):
-        _policy(policy);self.policy=policy;self.db=sqlite3.connect(path,isolation_level=None,timeout=5)
+        _policy(policy);self.policy=policy;self.db=connect_local_store(path)
         try:
             self.db.execute("BEGIN IMMEDIATE")
             self.db.execute("CREATE TABLE IF NOT EXISTS approval_meta(id INTEGER PRIMARY KEY CHECK(id=1), policy_digest TEXT NOT NULL)")

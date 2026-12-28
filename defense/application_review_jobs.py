@@ -3,11 +3,11 @@ from copy import deepcopy
 from datetime import timedelta
 import re
 from secrets import token_urlsafe
-import sqlite3
 
 from defense.discovery import require
 from defense.engine import digest, timestamp
 from defense.inventory_adapters import exact, identifier, sequence
+from defense.local_store import connect_local_store
 
 ASSET = re.compile(r"asset-[0-9a-f]{64}")
 HASH = re.compile(r"[0-9a-f]{64}")
@@ -47,9 +47,8 @@ class ApplicationReviewJobs:
     def __init__(self, path, policy):
         self.policy = deepcopy(policy)
         _config(self.policy)
-        self.db = sqlite3.connect(path, timeout=5, isolation_level=None)
+        self.db = connect_local_store(path)
         try:
-            self.db.execute("PRAGMA trusted_schema=OFF")
             self.db.execute("BEGIN IMMEDIATE")
             self.db.execute("CREATE TABLE IF NOT EXISTS job_meta(id INTEGER PRIMARY KEY CHECK(id=1), policy_digest TEXT NOT NULL)")
             self.db.execute("""CREATE TABLE IF NOT EXISTS review_changes(

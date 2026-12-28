@@ -1,12 +1,13 @@
 """Independent, transactional local staging executor. Never calls production actuators."""
 from datetime import timedelta
-import json,sqlite3
+import json
 from defense.engine import digest,timestamp
 from defense.discovery import reconcile,require,validate,asset_id
 from defense.inventory_adapters import exact,identifier,sequence
 from defense.visibility_remediation import decide,CHANGES
 from defense.signed_approval import verify_signed
 from defense.telemetry_assurance import assess
+from defense.local_store import connect_local_store
 
 ALLOWED={"record_review_marker"}|CHANGES
 
@@ -23,7 +24,7 @@ def _policy(policy):
 
 class ExecutionStore:
     def __init__(self,path,policy):
-        _policy(policy);self.policy=policy;self.db=sqlite3.connect(path,isolation_level=None,timeout=5)
+        _policy(policy);self.policy=policy;self.db=connect_local_store(path)
         try:
             self.db.execute("BEGIN IMMEDIATE")
             self.db.execute("CREATE TABLE IF NOT EXISTS execution_meta(id INTEGER PRIMARY KEY CHECK(id=1), policy_digest TEXT NOT NULL, halted INTEGER NOT NULL CHECK(halted IN (0,1)))")

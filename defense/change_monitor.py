@@ -1,10 +1,10 @@
 """Durable, scope-bound advisory change feed shared by read-only collectors."""
 from contextlib import contextmanager
 import json
-import sqlite3
 
 from defense.discovery import require
 from defense.engine import digest, timestamp
+from defense.local_store import connect_local_store
 
 MAX_CHANGES = 100000
 MAX_ITEMS = 4096
@@ -15,7 +15,7 @@ class ChangeFeed:
 
     def __init__(self, path, scope):
         self.scope = json.loads(json.dumps(scope))
-        self.db = sqlite3.connect(path, isolation_level=None, timeout=3)
+        self.db = connect_local_store(path, timeout=3)
         try:
             with self.transaction():
                 self.db.execute("CREATE TABLE IF NOT EXISTS feed_meta(id INTEGER PRIMARY KEY CHECK(id=1), scope TEXT NOT NULL)")

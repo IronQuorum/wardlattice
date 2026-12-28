@@ -73,6 +73,9 @@ class WorkloadChartTests(unittest.TestCase):
                 self.assertFalse(pod["automountServiceAccountToken"])
                 self.assertTrue(container["securityContext"]["readOnlyRootFilesystem"])
                 self.assertIn("scripts/" + profile["script"], container["args"])
+                if not profile.get("fixture"):
+                    self.assertEqual(container["command"], ["python"])
+                    self.assertEqual(container["args"][0], "scripts/run_workflow_job.py")
                 self.assertEqual(container["image"], image["repository"] + "@" + image["digest"])
                 policy = policies[doc["metadata"]["name"]]
                 self.assertEqual(policy["podSelector"]["matchLabels"], labels)
@@ -145,6 +148,29 @@ class WorkloadChartTests(unittest.TestCase):
                 result = self.render({"image": IMAGE, "workflows": {"check": workflow}})
                 self.assertNotEqual(result.returncode, 0, result.stdout)
                 self.assertIn(expected, result.stderr)
+
+
+    @unittest.skipUnless(shutil.which("helm"), "Helm required to render the deployment chart")
+    def test_agent_claims_are_separate_from_workflow_and_reviewer_writes(self):
+        for claim, expected in (
+            ("case-evidence", "as a writable workspace"),
+            ("case-results", "must not share the agent output claim"),
+        ):
+            with self.subTest(claim=claim):
+                result = self.render({"image": IMAGE, "workflows": {
+                    "agent": {"profile": "soc-agent", "workspaceClaim": "case-results",
+                              "evidenceClaim": "case-evidence"},
+                    "importer": {"profile": "file-evidence", "workspaceClaim": claim, "args": ["--help"]},
+                }})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
+
+        result = self.render({"image": IMAGE, "reviewer": {"enabled": True}, "workflows": {
+            "agent": {"profile": "soc-agent", "workspaceClaim": "case-results",
+                      "evidenceClaim": "wardlattice-review-state"},
+        }})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("claims separate from reviewer state", result.stderr)
 
 
 if __name__ == "__main__":

@@ -3,13 +3,13 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
-import sqlite3
 import stat
 from defense.engine import ContractError, digest, timestamp, _unique_object, _reject_nonfinite, _reject_float
 from defense.discovery import reconcile, require, validate
 from defense.inventory_adapters import exact, identifier, normalize
 from defense.telemetry_profiles import expected_signals
 from defense.telemetry_assurance import assess
+from defense.local_store import connect_local_store
 
 MAX_FILE = 8 * 1024 * 1024
 MAX_RECORD = 32 * 1024 * 1024
@@ -67,7 +67,7 @@ class CycleStore:
     """One tenant/config, transactional append-only local history, bounded capacity."""
     def __init__(self,path,config):
         self.tenant=config_check(config);self.config=config;self.config_digest=digest(config)
-        self.db=sqlite3.connect(path,timeout=5,isolation_level=None)
+        self.db=connect_local_store(path)
         try:
             self.db.execute("PRAGMA busy_timeout=5000")
             self.db.execute("BEGIN IMMEDIATE")

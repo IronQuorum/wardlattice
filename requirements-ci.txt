@@ -2,4 +2,4 @@ sigma-cli==1.0.6
 PyYAML==6.0.2
 jsonschema==4.23.0
 cryptography==50.0.0
-PyJWT==2.13.0
+PyJWT==2.15.1
