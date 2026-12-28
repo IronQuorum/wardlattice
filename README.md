@@ -10,11 +10,11 @@ The broader vision is an **open agentic security operations platform for managed
 
 ## Project status
 
-**Ready for a controlled, read-only enterprise pilot. Production qualification is pending.** All 60 milestones (W01–W60) are merged on `main` at their documented reference or pilot scope. [Implementation queue](docs/architecture/implementation-queue.md) · [CI on main](https://github.com/garysahib/wardlattice/actions/workflows/validate.yml?query=branch%3Amain)
+**Ready for a controlled, read-only enterprise pilot. Production qualification is pending.** The 60 roadmap milestones (W01–W60), the EKS platform chart and the five SOC agent roles are merged on `main` at their documented reference or pilot scope. [Implementation queue](docs/architecture/implementation-queue.md) · [CI on main](https://github.com/garysahib/wardlattice/actions/workflows/validate.yml?query=branch%3Amain)
 
 Wardlattice connects application inventory, release changes, telemetry coverage and security findings to threat reviews and cases. In the Elastic pilot, the adopter's collector and SIEM handle raw logs and high-volume detection. Wardlattice consumes scoped findings, windowed telemetry summaries and signed evidence. The local application job regression processes **300 synthetic applications** and recovers **70 abandoned leases** after restart. Production throughput and recovery still need measurement. [Signed evidence intake](deploy/pilot/evidence-intake.md) · [Application review jobs](deploy/pilot/application-review-jobs.md)
 
-[Deploy, test and contribute](docs/adoption/deploy-and-test.md) · [What is implemented today](#what-is-implemented-today) · [Run the pilot or offline demo](deploy/pilot/README.md) · [Install the private EKS review service](deploy/eks/README.md) · [Install the EKS platform chart](deploy/eks/workloads/README.md) · [What still needs validation](#what-still-needs-validation) · [What we plan to build later](#what-we-plan-to-build-later)
+[Deploy, test and contribute](docs/adoption/deploy-and-test.md) · [What is implemented today](#what-is-implemented-today) · [Try the five SOC agents](#five-soc-agent-roles) · [Run the pilot or offline demo](deploy/pilot/README.md) · [Install the private EKS review service](deploy/eks/README.md) · [Install the EKS platform chart](deploy/eks/workloads/README.md) · [What still needs validation](#what-still-needs-validation) · [What we plan to build later](#what-we-plan-to-build-later)
 
 ## Why Wardlattice exists
 
@@ -51,7 +51,27 @@ Every observed enterprise change should trigger a review of its security implica
 
 ## Agentic MDR
 
-The local incident workflow links scoped alerts to assets, threat hypotheses, evidence, investigation, human decisions and review outcomes. Tenant-scoped cases record journal revisions, evidence anchors, ownership and handoffs. Five [SOC agent roles](defense/soc-agents.md) run independently authorized triage, investigation, hunting, response simulation and recovery readback tasks over the same scoped evidence. Scoped capability grants, independent approval, and local simulation and rollback support controlled defensive reviews. See the [incident lifecycle](defense/incident-cases.md), [case evidence graph](defense/incident-evidence-graph.md) and [autonomy policy](defense/incident-autonomy.md).
+The local incident workflow links scoped alerts to assets, threat hypotheses, evidence, investigation, human decisions and review outcomes. Tenant-scoped cases record journal revisions, evidence anchors, ownership and handoffs. [Incident lifecycle](defense/incident-cases.md) · [Case evidence graph](defense/incident-evidence-graph.md) · [Autonomy policy](defense/incident-autonomy.md)
+
+### Five SOC agent roles
+
+| Role | What it does today |
+| --- | --- |
+| Triage Agent | Prioritizes the case and proposes review tasks from scoped alerts and application context. |
+| Investigation Agent | Builds a case evidence graph and timeline. |
+| Hunting Agent | Matches supplied offline telemetry against approved templates within the case's asset, source and time window. |
+| Response Agent | Simulates an approved playbook after independent human approval for the exact task. |
+| Recovery Agent | Compares supplied readback with the expected state after a simulated rollback. |
+
+The current runners use deterministic review tools. An operator supplies an independently signed task bound to the agent role, case revision and input digest. The runner rechecks authorization before returning the result. The EKS job mounts evidence read-only and writes its results to a separate protected volume. [Task authorization](defense/soc-agents.md#authorize-a-task) · [EKS agent profiles](defense/soc-agents.md#run-the-roles-on-eks)
+
+From the repository root, with the [pilot dependencies](requirements-pilot.txt) installed, run the credential-free demo.
+
+```bash
+python scripts/run_soc_agent.py demo > soc-agent-demo.json
+```
+
+The demo walks a fictional case through all five roles and verifies that its case journal is unchanged.
 
 ## Open SOC ecosystem
 
@@ -77,6 +97,7 @@ Vulnerability intelligence combines scoped feed receipts and exposure correlatio
 | Defensive validation | Trusted intelligence receipts, observed runtime exposure evidence, approved synthetic fixtures, SARIF projection and independent local retests |
 | Application release review (W50–W52) | Signed source, build, deployment and runtime lineage, release-to-release security impact comparison and independently approved case attachment. [Release lineage](defense/release-lineage.md) |
 | Enterprise pilot (W53–W56) | Read-only GitHub, Argo CD, EKS and Elastic scope checks, signed Elastic or file-based evidence intake, authenticated reviewer queue behind an adopter-managed sign-in proxy, and durable local application review jobs. [Pilot deployment](deploy/pilot/README.md) · [Review queue](deploy/pilot/review-queue.md) |
+| EKS deployment | Helm chart for the private reviewer, OpenTelemetry collector and isolated staging canary, with 49 selectable job profiles for discovery, evidence intake, SOC review and other workflows. [EKS platform chart](deploy/eks/workloads/README.md) |
 | Structured application logging (W57) | Spring Boot references for exporting structured Logback and Log4j2 records through OpenTelemetry, with service, release and trace context and a minimized evidence projection. [Application logging](deploy/pilot/application-logging/README.md) |
 | AI gateway evidence (W58) | Envoy and Spring Cloud Gateway references for reviewing corroborated signals from trusted sources on enrolled routes. Independently attributed Agentic Offensive Framework (AoF) signals can enter this review path. [Gateway evidence](deploy/pilot/gateway/README.md) |
 | Isolated gateway decoy (W59) | Staging or synthetic canary with a static response, independently signed single-use admission, an operator stop and a reference deny-egress Kubernetes policy. [Canary controls](deploy/pilot/gateway/decoy/README.md) |
@@ -92,6 +113,7 @@ Run the [offline walkthrough](defense/release-lineage.md#walk-through-a-reviewed
 
 - **Provider and SIEM behavior.** Run a company-controlled pilot with representative applications. Verify source permissions and receipt freshness across GitHub, Argo CD, EKS and Elastic, and measure detection parity and behavior in the target SIEM. [Pilot deployment](deploy/pilot/README.md) · [Adopter SIEM testing](docs/architecture/adopter-siem-conformance.md)
 - **Service controls and recovery.** Verify enterprise sign-in, tenant and application isolation, independent approval, protected audit, backup and restore, and recovery under load. Measure backlog, change-to-review latency and missed or duplicate evidence. [Review queue](deploy/pilot/review-queue.md) · [Application review jobs](deploy/pilot/application-review-jobs.md)
+- **SOC agent runtime.** Qualify signed task delivery and authorization on EKS, verify isolation and audit for agent results, and validate recovery readback against independent evidence from the target environment. [SOC agent guide](defense/soc-agents.md)
 - **Logging, gateway and WAF compatibility.** Test the deployed OpenTelemetry agent and collector, proxy versions and AWS WAF exports. Measure evidence loss, latency and false positives, and evaluate AoF-related detection using independently attributed defensive observations. Rehearse canary isolation and disablement in staging. [Application logging](deploy/pilot/application-logging/README.md) · [Gateway evidence](deploy/pilot/gateway/README.md) · [Canary controls](deploy/pilot/gateway/decoy/README.md) · [WAF evidence review](deploy/pilot/waf-evidence.md)
 
 ## What we plan to build later
@@ -99,7 +121,7 @@ Run the [offline walkthrough](defense/release-lineage.md#walk-through-a-reviewed
 - **Fleet-scale evidence processing.** Broker-backed intake and review workers, managed retention and archival, backlog monitoring and recovery across deployments.
 - **Deeper release and change analysis.** Source and infrastructure diff review, expanded build and SBOM evidence, and broader artifact provenance checks.
 - **Broader integration coverage.** Additional inventory and WAF providers, more application logging frameworks, and more supported gateway, collector and SIEM configurations.
-- **Enterprise SOC and MDR operations.** Provider onboarding and scoped delegation, deployment integrations for independently enforced agent permissions, and protected audit export.
+- **Enterprise SOC and MDR operations.** Automated signed task routing, model integration, provider onboarding and scoped delegation, independently enforced agent permissions, and protected audit export.
 - **Governed live defensive actions.** Adopter-controlled actuators for explicitly enrolled workflows, with separately approved changes, independent outcome verification, rollback and an operator stop.
 
 The [Snowflake and Panther integration plan](docs/adoption/snowflake-panther.md) covers the proposed adapters and rollout for that stack. The [architecture roadmap](docs/architecture/autonomous-defense-roadmap.md) describes the long-term direction and readiness gates. The [enterprise adoption workstreams](docs/architecture/enterprise-adoption-workstreams.md) define the W53–W60 design and acceptance criteria.
