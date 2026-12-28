@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run the fictional release, conflicting observation and rollback review."""
+import argparse
 from base64 import b64encode
 from copy import deepcopy
 from datetime import timedelta
@@ -89,18 +90,24 @@ def synthetic_release_inputs():
     return config, catalog, policy, cycles, evidence, conflict
 
 
-def run_synthetic_release_review():
+def run_synthetic_release_review(*, include_ontology=False):
     config, catalog, policy, cycles, evidence, conflict = synthetic_release_inputs()
     cycle_ids = [cycle["cycle_id"] for cycle in cycles]
     with OrchestrationStore(":memory:", config, catalog) as store:
         for cycle in cycles:
             store.process(cycle, cycle["evaluated_at"])
         return {
-            "release": review_release_impact(store, policy, *cycle_ids[:2], *evidence[:2]),
-            "conflicting_observation": review_release_impact(store, policy, *cycle_ids[:2], evidence[0], conflict),
-            "rollback": review_release_impact(store, policy, *cycle_ids[1:], *evidence[1:]),
+            "release": review_release_impact(store, policy, *cycle_ids[:2], *evidence[:2],
+                                             include_ontology=include_ontology),
+            "conflicting_observation": review_release_impact(store, policy, *cycle_ids[:2], evidence[0], conflict,
+                                                             include_ontology=include_ontology),
+            "rollback": review_release_impact(store, policy, *cycle_ids[1:], *evidence[1:],
+                                              include_ontology=include_ontology),
         }
 
 
 if __name__ == "__main__":
-    print(json.dumps(run_synthetic_release_review(), indent=2, sort_keys=True))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--with-ontology", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(run_synthetic_release_review(include_ontology=args.with_ontology), indent=2, sort_keys=True))

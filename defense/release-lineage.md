@@ -36,6 +36,8 @@ python scripts/review_release_impact.py --config config.json --database orchestr
 
 The comparator opens the ledger read-only. It checks reported workload membership and environment in both windows and binds the two report digests, study times and verified lineage to the dossier. Its telemetry, detection, threat and exposure deltas refer to the exact workload and scenarios that touch it. Change feed entries for the application provide context. Exposure observations retain their prior evidence level. A disappearing observation requires review, and a comparison establishes neither causation nor closure.
 
+Add `--with-ontology` to either release review command above to trace lost telemetry evidence to the detections that require it. The optional output carries the standard dossier and a typed graph with evidence digests on its relationships. [Release review ontology](release-ontology.md)
+
 ## Walk through a reviewed case attachment
 
 ```bash

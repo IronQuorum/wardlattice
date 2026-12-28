@@ -45,6 +45,9 @@ class ReleaseImpactTests(unittest.TestCase):
             with OrchestrationStore(path, config, catalog, read_only=True) as store:
                 first = review_release_impact(store, policy, *cid, *evidence[:2])
                 self.assertEqual(first, review_release_impact(store, policy, *cid, *evidence[:2]))
+                combined = review_release_impact(store, policy, *cid, *evidence[:2], include_ontology=True)
+                self.assertEqual(combined["release_impact"], first)
+                self.assertEqual(combined["ontology"]["release_review_digest"], first["review_digest"])
                 with self.assertRaisesRegex(ContractError, "read_only"):
                     store.process(baseline, baseline["evaluated_at"])
                 with self.assertRaisesRegex(ContractError, "not_ordered"):
