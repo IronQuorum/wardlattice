@@ -114,6 +114,8 @@ def main(argv=None):
         link.add_argument("--" + option, required=True)
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8080)
+    serve.add_argument("--bind-address", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1",
+                       help="Use a pod-wide listener only behind controlled ingress.")
     args = parser.parse_args(argv)
     try:
         access = ReviewAccess(load_json(args.access_policy))
@@ -124,7 +126,7 @@ def main(argv=None):
                 result = queue.link_case(IncidentCases(args.cases, access.tenant_id), args.dossier_digest,
                                          args.case_id, args.anchor)
             else:
-                with HTTPServer(("127.0.0.1", args.port), handler_for(queue)) as server:
+                with HTTPServer((args.bind_address, args.port), handler_for(queue)) as server:
                     server.serve_forever()
                 return 0
     except KeyboardInterrupt:
