@@ -2,6 +2,7 @@
 from defense.discovery import asset_id, require
 from defense.engine import digest, timestamp
 from defense.release_lineage import reconcile_release
+from defense.release_ontology import project_release_ontology
 
 
 def _snapshot(report, scope):
@@ -73,7 +74,8 @@ def _delta(before, after):
     return {"before_count": len(before), "after_count": len(after), "changes": changes}
 
 
-def review_release_impact(store, policy, before_cycle, after_cycle, before_evidence, after_evidence):
+def review_release_impact(store, policy, before_cycle, after_cycle, before_evidence, after_evidence, *,
+                          include_ontology=False):
     """Join signed lineage to two committed, ordered W06 observations."""
     before, after = store.report(before_cycle), store.report(after_cycle)
     require(timestamp(before["evaluated_at"]) < timestamp(after["evaluated_at"]),
@@ -117,4 +119,7 @@ def review_release_impact(store, policy, before_cycle, after_cycle, before_evide
         "application_change_context": change_context, "causation_established": False,
         "closure_established": False, "live_authorization": False,
     }
-    return {**result, "review_digest": digest(result)}
+    review = {**result, "review_digest": digest(result)}
+    if include_ontology:
+        return {"release_impact": review, "ontology": project_release_ontology(review, old, new)}
+    return review

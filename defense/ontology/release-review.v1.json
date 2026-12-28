@@ -1,0 +1,50 @@
+{
+  "ontology_id": "wardlattice.release-review",
+  "version": "1.0",
+  "entity_types": {
+    "application": "Canonical application in the exact tenant and release scope.",
+    "workload": "Canonical workload in the reviewed environment.",
+    "review_window": "One committed orchestration cycle and its independently reviewed release lineage.",
+    "artifact": "Immutable image digest from confirmed lineage.",
+    "telemetry_signal": "Expected signal identity scoped to the reviewed workload.",
+    "signal_observation": "Delivery evidence and missing sources for one exact expectation in one window.",
+    "detection_observation": "Mapped catalog detection and its prerequisite review in one window."
+  },
+  "relation_types": {
+    "reviews_workload": {
+      "from": "review_window",
+      "to": "workload",
+      "meaning": "The independently scoped release policy names the workload."
+    },
+    "member_of": {
+      "from": "workload",
+      "to": "application",
+      "meaning": "Current membership and environment were resolved in this committed window."
+    },
+    "observed_artifact": {
+      "from": "review_window",
+      "to": "artifact",
+      "meaning": "Signed source, build, deployment and runtime receipts agree on the artifact."
+    },
+    "records_signal_observation": {
+      "from": "review_window",
+      "to": "signal_observation",
+      "meaning": "The committed report contains this workload signal expectation and its delivery state."
+    },
+    "describes_signal": {
+      "from": "signal_observation",
+      "to": "telemetry_signal",
+      "meaning": "This observation explicitly names the signal in the workload profile."
+    },
+    "records_detection_observation": {
+      "from": "review_window",
+      "to": "detection_observation",
+      "meaning": "The committed report contains this detection mapping and its current prerequisite status."
+    },
+    "requires_signal": {
+      "from": "detection_observation",
+      "to": "telemetry_signal",
+      "meaning": "One or more event or field prerequisites are explicitly mapped to this signal."
+    }
+  }
+}

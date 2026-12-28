@@ -92,6 +92,11 @@ jobs:
           docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=16m --entrypoint python wardlattice-pilot:ci scripts/run_soc_agent.py demo > /tmp/wardlattice-soc-agents.json
           python -c 'import json; r=json.load(open("/tmp/wardlattice-soc-agents.json")); assert len(r["agents"]) == 5 and r["case_unchanged"] and all(not a["live_authorization"] for a in r["agents"].values())'
 
+      - name: Explain a release evidence gap with the bundled ontology
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=16m --entrypoint python wardlattice-pilot:ci scripts/run_synthetic_release_review.py --with-ontology > /tmp/wardlattice-release-ontology.json
+          python -c 'import json; r=json.load(open("/tmp/wardlattice-release-ontology.json")); p=r["release"]["ontology"]["gap_paths"]; assert p[0]["signal_id"] == "workload_audit" and p[0]["review_detections"] and r["conflicting_observation"]["ontology"]["gap_paths"] == []'
+
       - name: Build the provider collector image
         run: |
           docker build --target collectors --file deploy/pilot/Dockerfile --tag wardlattice-collectors:ci .

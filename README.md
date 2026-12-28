@@ -109,6 +109,8 @@ The release review connects a GitHub source revision and build digest to an Argo
 
 Run the [offline walkthrough](defense/release-lineage.md#walk-through-a-reviewed-case-attachment) for a release, coverage gap and reviewed case attachment.
 
+Use the [release review ontology](defense/release-ontology.md) to trace a gap in telemetry delivery evidence to the detections that depend on that signal. The optional graph links those prerequisites to the exact application, workload and reviewed windows.
+
 ## What still needs validation
 
 - **Provider and SIEM behavior.** Run a company-controlled pilot with representative applications. Verify source permissions and receipt freshness across GitHub, Argo CD, EKS and Elastic, and measure detection parity and behavior in the target SIEM. [Pilot deployment](deploy/pilot/README.md) · [Adopter SIEM testing](docs/architecture/adopter-siem-conformance.md)
